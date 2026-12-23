@@ -109,6 +109,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:0 12px;margin-top:12px}
 .search input{border:0;background:none;outline:0;min-height:46px;width:100%}
 .search:focus-within{box-shadow:0 0 0 2px var(--home)}
+.search+div .tabs{margin-top:12px;width:100%}.search+div .tabs button{flex:1 1 auto;min-height:40px}
+#step{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}#step b{min-width:150px;text-align:center}#step .round{background:var(--fill);color:var(--ink)}#step .round:disabled{opacity:.35}
 .day{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;padding:18px 0 4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;padding:10px 12px;margin-inline:-12px;width:calc(100% + 24px);border-radius:12px}
 .row:hover{background:var(--fill)}
@@ -248,7 +250,13 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     </div>
     <section>
       <div class="top"><h2 id="listh">Expenses</h2><button class="link" id="clear" hidden>Show all</button></div>
-      <label class="search"><svg class="i"><use href="#find"/></svg><input id="q" type="search" placeholder="Search every month" aria-label="Search every month" autocomplete="off"></label>
+      <label class="search"><svg class="i"><use href="#find"/></svg><input id="q" type="search" placeholder="Search expenses" aria-label="Search expenses" autocomplete="off"></label>
+      <div id="when" hidden>
+        <div class="tabs" id="spans" role="group" aria-label="Search in">
+          <button data-span="all" aria-pressed="true">Overall</button><button data-span="month" aria-pressed="false">Month</button><button data-span="year" aria-pressed="false">Year</button>
+        </div>
+        <div id="step" hidden><button class="round" id="spanprev" aria-label="Earlier"><svg class="i"><use href="#left"/></svg></button><b id="spanname" aria-live="polite"></b><button class="round" id="spannext" aria-label="Later"><svg class="i"><use href="#right"/></svg></button></div>
+      </div>
       <div id="list"></div>
     </section>
   </div>
@@ -635,10 +643,35 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     }
   };
 
+  /* Where a search looks: everything, one month or one year. Clearing the search goes back to everything. */
+  let span = 'all', spanAt = '';
+  const spanEdge = () => { const d = all.map(e => e.date.slice(0, 7)).sort(), n = span === 'year' ? 4 : 7; return [(d[0] || month).slice(0, n), (d[d.length - 1] || month).slice(0, n)]; };
+  const spanMove = n => { spanAt = span === 'year' ? String(+spanAt + n) : shift(spanAt, n); draw(); };
+  function drawSpan(q) {
+    if (!q) span = 'all';
+    $('when').hidden = !q; $('step').hidden = span === 'all';
+    $('spans').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.span === span));
+    if (span === 'all') { spanAt = ''; return; }
+    const [lo, hi] = spanEdge();
+    $('spanname').textContent = span === 'year' ? spanAt : say(spanAt, { month: 'long', year: 'numeric' });
+    $('spanprev').disabled = spanAt <= lo; $('spannext').disabled = spanAt >= hi;
+  }
+  $('spans').onclick = ev => {
+    const b = ev.target.closest('[data-span]');
+    if (!b || b.dataset.span === span) return;
+    span = b.dataset.span;
+    const [lo, hi] = spanEdge(), from = month.slice(0, span === 'year' ? 4 : 7);
+    spanAt = from < lo ? lo : from > hi ? hi : from;
+    draw();
+  };
+  $('spanprev').onclick = () => spanMove(-1);
+  $('spannext').onclick = () => spanMove(1);
+
   function drawList(list, name) {
     const q = $('q').value.trim().toLowerCase();
+    drawSpan(q);
     let rows = list;
-    if (q) rows = all.filter(e => inScope(e) && [e.note, e.category, e.location, e.trip || '', String(e.amount)].join(' ').toLowerCase().includes(q));
+    if (q) rows = all.filter(e => inScope(e) && e.date.startsWith(spanAt) && [e.note, e.category, e.location, e.trip || '', String(e.amount)].join(' ').toLowerCase().includes(q));
     const at = new Map(all.map((e, i) => [e.id, i]));
     rows = rows.slice().sort((a, b) => b.date.localeCompare(a.date) || at.get(b.id) - at.get(a.id));
     $('listh').textContent = q ? `${rows.length} found, ${inr(sum(rows))}` : 'Expenses' + name;
@@ -656,7 +689,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
       html += rowOf(e);
     });
     if (rows.length > cut.length) html += `<p class="none">Showing the latest 250. Search to narrow it down.</p>`;
-    $('list').innerHTML = html || `<p class="none">${q ? 'Nothing matches that search.' : 'No expenses here yet. Use Add expense to record the first one.'}</p>${all.length ? '' : '<button class="alt" data-import>Import from an older sheet</button>'}`;
+    $('list').innerHTML = html || `<p class="none">${q ? spanAt ? 'Nothing matches in ' + $('spanname').textContent + '.' : 'Nothing matches that search.' : 'No expenses here yet. Use Add expense to record the first one.'}</p>${all.length ? '' : '<button class="alt" data-import>Import from an older sheet</button>'}`;
     fresh = '';
   }
 
