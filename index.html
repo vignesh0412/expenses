@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expenses</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1553b8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#10171f);--card:light-dark(#fff,#17202b);--ink:light-dark(#14202e,#eef3f8);
+  --soft:light-dark(#566475,#a6b3c2);--line:light-dark(#dfe5ec,#2a3644);--fill:light-dark(#f1f4f8,#1f2a37);
+  --home:light-dark(#1c62d1,#4d8df0);
+  --l0:var(--home);--l1:light-dark(#e0562b,#e06a3f);--l2:light-dark(#00a184,#00a888);--l3:light-dark(#d08a00,#d28e05);--l4:light-dark(#d9568f,#e24d8b);--l5:light-dark(#6a4ce2,#9887ef);--l6:var(--soft);
+  --sun:#ffc83d;--sunink:#2b1d00;--bad:light-dark(#b3261e,#ff9a90);
+  --sky:light-dark(#1553b8,#0f3677);--sky2:light-dark(#3f8ce8,#1c569f);
+  --head:"Baloo 2","Mukta",system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Mukta",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h2{font:700 22px/1.2 var(--head)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;-webkit-tap-highlight-color:transparent;transition:transform .15s var(--ease),background-color .2s}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1120px;margin:auto;padding-inline:max(5vw,16px)}
+
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(var(--sky),var(--sky2));isolation:isolate}
+.hero .wrap{padding-top:16px;padding-bottom:190px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar h1{font:700 20px/1 var(--head);margin-right:auto}
+.pill,.round{background:#0003;border-radius:99px;color:#fff}
+.pill{display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;max-width:52vw}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill:hover,.round:hover{background:#0005}
+.round{width:44px;display:grid;place-items:center;flex:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.month{display:flex;align-items:center;gap:6px;margin-top:26px;font-weight:600;font-size:18px}
+.month .round{background:none}.month .round:disabled{opacity:.35;cursor:default}
+.month b{min-width:9em;text-align:center}
+.total{font:800 clamp(46px,12vw,84px)/1.05 var(--head);margin-top:4px;font-variant-numeric:tabular-nums}
+.delta{font-size:17px;min-height:1.5em}
+.scene{position:absolute;inset:auto 0 0;height:210px;width:100%;z-index:-1;transition:transform .9s var(--ease),opacity .6s}
+.scene.off{transform:translateY(60%);opacity:0}
+@keyframes drift{to{transform:translateX(-120px)}}
+@keyframes ride{from{transform:translateX(-340px)}to{transform:translateX(1500px)}}
+.waves{animation:drift 7s linear infinite}.waves.b{animation-duration:11s;animation-direction:reverse}
+.spin{animation:spin 7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.bob{animation:bob 4s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(4px)}}
+.train{animation:ride 26s linear infinite}
+
+.split{position:relative;margin-top:-66px;background:var(--card);border-radius:20px;padding:20px;box-shadow:0 10px 30px #0a1a3030}
+.split .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.split button{text-align:left;border-radius:14px;padding:8px 12px;margin:-8px 0}
+.split button:hover{background:var(--fill)}
+.split button[aria-pressed=true]{background:var(--fill);box-shadow:inset 0 0 0 2px var(--c)}
+.split small{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.split strong{display:block;font:700 clamp(22px,6vw,32px)/1.2 var(--head);font-variant-numeric:tabular-nums}
+.share{display:flex;gap:2px;height:14px;margin-top:16px;border-radius:4px;overflow:hidden;background:var(--fill)}
+.share i{background:var(--c);width:0;transition:width .8s var(--ease)}
+
+.tabs{display:flex;gap:6px;margin-top:22px;background:var(--fill);border-radius:14px;padding:5px;width:max-content;max-width:100%}
+@media(max-width:600px){.tabs{width:100%}.tabs button{flex:1 1 auto;padding:0 4px}}
+.tabs button{padding:0 22px;border-radius:10px;font-weight:600;color:var(--soft)}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
+.facts{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.facts li{background:var(--fill);border-radius:14px;padding:12px 16px}
+.meter{height:12px;background:var(--fill);border-radius:4px;overflow:hidden;margin:10px 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--c);transition:width .7s var(--ease)}
+.big{font:700 30px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.tbl td,.tbl th{padding:9px 0 9px 10px;border-bottom:1px solid var(--line);text-align:right;font-weight:500}
+.tbl th{font-size:14px;color:var(--soft);font-weight:400}
+.tbl :first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+.tbl .sum td{font-weight:700}
+#pace{display:block;width:100%;height:210px;margin-top:12px;touch-action:pan-y}
+#pace text{font-size:13px;fill:var(--soft)}#pace .now{fill:var(--ink);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;font-size:13px;text-align:center}
+.cal span{color:var(--soft)}
+.cal button{min-height:50px;padding:2px 0;border-radius:8px;background:var(--fill);line-height:1.3;white-space:nowrap}
+.cal button:disabled{opacity:.45;cursor:default}
+.cal b{display:block;font-weight:600;font-size:13px}
+.cal .h1{background:light-dark(#cce3fd,#143a66)}.cal .h2{background:light-dark(#84b9f3,#1b56a0)}.cal .h3{background:light-dark(#1757ac,#9dc8f7);color:light-dark(#fff,#0b1a2b)}
+.cal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sun)}
+.grid{display:grid;gap:36px 48px;padding-block:32px 120px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.hero .wrap{padding-bottom:210px}}
+.side{display:grid;gap:36px;align-content:start}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:210px;margin-top:14px;border-bottom:1px solid var(--line)}
+.cols button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%;padding:0;border-radius:10px 10px 0 0}
+.cols button:hover,.cols button[aria-pressed=true]{background:var(--fill)}
+.cols em{font-style:normal;font-size:13px;font-weight:600;white-space:nowrap}
+.cols i{width:24px;background:var(--c);height:0;transition:height .7s var(--ease)}
+.cols i.top{border-radius:4px 4px 0 0}
+.names{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));text-align:center;font-size:14px;color:var(--soft);padding-top:6px}
+.key{display:flex;gap:18px;font-size:14px;color:var(--soft);margin-top:10px;flex-wrap:wrap}
+.key span{display:flex;align-items:center;gap:7px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.45;white-space:pre-line}
+
+.cats{display:grid;gap:12px;margin-top:14px}
+.cats div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}
+.cats b{font-weight:500}.cats span{font-weight:600;font-variant-numeric:tabular-nums}
+.cats p{grid-column:1/-1;height:8px;background:var(--fill);border-radius:4px}
+.cats i{display:block;height:100%;width:0;background:var(--bars);border-radius:0 4px 4px 0;transition:width .7s var(--ease)}
+
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:0 12px;margin-top:12px}
+.search input{border:0;background:none;outline:0;min-height:46px;width:100%}
+.search:focus-within{box-shadow:0 0 0 2px var(--home)}
+.day{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;padding:18px 0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;padding:10px 12px;margin-inline:-12px;width:calc(100% + 24px);border-radius:12px}
+.row:hover{background:var(--fill)}
+.row b{font-weight:600;overflow-wrap:anywhere}
+.row strong{font:700 18px/1.4 var(--head);font-variant-numeric:tabular-nums}
+.row strong svg{width:15px;height:15px;margin-left:9px;vertical-align:-1px;color:var(--soft)}
+.row small{grid-column:1/-1;display:flex;gap:7px;align-items:center;font-size:14px;color:var(--soft)}
+.new{animation:pop .55s var(--ease)}
+@keyframes pop{from{transform:translateY(-14px) scale(.96);opacity:0;background:var(--sun)}}
+.wait{opacity:.6}
+.none{padding:36px 0;color:var(--soft);text-align:center}
+.link{color:var(--home);font-weight:600;padding:0 4px;text-decoration:none}
+
+.add{position:fixed;right:max(5vw,16px);bottom:22px;z-index:4;display:flex;align-items:center;gap:8px;background:var(--sun);color:var(--sunink);font:700 18px/1 var(--head);min-height:58px;padding:0 26px 0 20px;border-radius:99px;box-shadow:0 8px 24px #0005}
+.add:hover{transform:translateY(-2px)}
+
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(480px,100%);max-width:100%;max-height:92%;border-radius:24px;box-shadow:0 20px 60px #0007}
+dialog[open]{animation:rise .38s var(--ease)}
+dialog::backdrop{background:#06101ba0;animation:fade .3s}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media(max-width:600px){dialog{margin:auto 0 0;border-radius:24px 24px 0 0}}
+.in{padding:18px 20px 22px;display:grid;gap:16px}
+.in .top .round{background:var(--fill);color:var(--ink);margin:-4px -6px -4px 0}
+.amt{display:flex;align-items:baseline;gap:6px;font:800 50px/1.1 var(--head);border-bottom:3px solid var(--line);transition:border-color .2s}
+.amt:focus-within{border-color:var(--sun)}
+.amt input{border:0;outline:0;background:none;width:100%;font:inherit;padding:0}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.f{display:grid;gap:5px;font-size:15px;color:var(--soft)}
+.f input,.f select,.line input{min-height:46px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;background:var(--fill);font-weight:500;cursor:pointer;transition:background-color .2s,color .2s,transform .2s var(--ease)}
+.chips input:checked+span{background:var(--ink);color:var(--bg);transform:scale(1.04)}
+.chips input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
+.quick{flex-wrap:nowrap;overflow-x:auto;margin:-6px -20px 0;padding:2px 20px;scrollbar-width:none}
+.quick button{flex:none;border:1px solid var(--line);border-radius:99px;padding:0 16px;font-weight:500}.quick button:hover{background:var(--fill)}
+.tick{display:flex;gap:12px;align-items:center;background:var(--fill);border-radius:14px;padding:10px 14px}
+.tick input{width:22px;height:22px;accent-color:var(--home);flex:none}.tick b{font-weight:600}.tick strong{margin-left:auto;flex:none}.tick small{display:block;color:var(--soft);font-size:14px}
+.aside{color:var(--soft);font-size:15px;margin-top:12px}
+.where{display:flex;align-items:center;gap:8px;font-size:15px;flex-wrap:wrap}
+.where select{min-height:44px;border:0;background:none;color:var(--home);font-weight:600;font-size:16px;max-width:60%}
+.go{background:var(--sun);color:var(--sunink);font:700 18px/1 var(--head);min-height:54px;border-radius:14px;width:100%}
+.go:disabled{opacity:.6}
+.alt{background:var(--fill);font-weight:600;border-radius:14px;min-height:54px;width:100%}
+.del{color:var(--bad);font-weight:600}
+.err{color:var(--bad);font-weight:600}
+.place{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:0 16px;min-height:58px;border-radius:14px;background:var(--fill);font-weight:600;font-size:18px}
+.place[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--c)}
+.place small{margin-left:auto;font-weight:400;font-size:14px;color:var(--soft)}
+.line{display:flex;gap:8px}.line button{background:var(--fill);border-radius:12px;padding:0 18px;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{display:flex;align-items:center;background:var(--fill);border-radius:99px;padding-left:16px}
+.tags button{width:44px;display:grid;place-items:center}
+.tags svg{width:16px;height:16px}
+.stackv{display:grid;gap:8px}
+#trips{margin-top:26px}
+.trip{background:var(--fill);border-radius:20px;margin-top:12px;overflow:hidden}
+.trip>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;padding:16px 18px}
+.trip>button b{font:700 20px/1.25 var(--head);overflow-wrap:anywhere}.trip>button strong{font:700 22px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.trip small{color:var(--soft);font-size:15px}.trip>button small:last-child{text-align:right}
+.trip .more{padding:0 18px 18px;display:grid;gap:14px;animation:open .35s var(--ease)}.trip .cats p{background:var(--line)}.trip .alt{background:var(--card)}
+.trip .row:hover{background:var(--card)}
+#sign,.pick button{flex:none;font:600 15px/1 Mukta,system-ui,sans-serif;background:var(--fill);border-radius:99px;min-height:44px;padding:0 16px}
+#rupee{flex:none;white-space:nowrap}#people .trip>button small{text-align:left}
+#sign{align-self:center}#sign[aria-pressed=true],.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.acts{display:flex;gap:18px}
+#people .trip,#work .trip{margin-top:10px}
+@keyframes open{from{opacity:0;transform:translateY(-8px)}}
+#tripnow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:16px;padding:12px 18px;border-radius:16px;background:var(--sun);color:var(--sunink)}
+#tripnow[hidden]{display:none}#tripnow b{display:block;font:700 18px/1.3 var(--head);overflow-wrap:anywhere}#tripnow strong{margin-left:auto;flex:none;font:700 20px/1 var(--head)}
+#qr{background:#fff;border-radius:16px;width:min(260px,100%);aspect-ratio:1;margin:0 auto;overflow:hidden}#qr svg{display:block;width:100%;height:100%}
+#toast{position:fixed;left:50%;bottom:92px;z-index:20;margin:0;border:0;inset-inline-end:auto;top:auto;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 18px;width:max-content;max-width:calc(100% - 32px);animation:rise2 .35s var(--ease)}
+#toast:not(:popover-open){display:none}
+#toast button{color:inherit;font-weight:700;padding:0 12px;text-decoration:underline}
+@keyframes rise2{from{transform:translate(-50%,30px);opacity:0}}
+.loading .total,.loading .split strong{opacity:.4;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.8}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
+#openimport,#openphone,[data-import]{display:none!important}
+#sync{margin-top:8px;background:#0003;border-radius:99px;padding:0 16px;min-height:44px;font-weight:600;font-size:15px;color:#fff}
+header{padding-top:env(safe-area-inset-top)}
+</style>
+</head>
+<body class="loading">
+
+<header class="hero">
+  <svg class="scene" id="sea" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="664" cy="92" r="46" fill="#ffc83d"/>
+    <g fill="#0b3b86" opacity=".55"><path d="M0 210V128h34v-22h30v34h26V84h22V70h10v14h20v62h36v-40h42v30h24V96h36v50h40v-24h30v88zM1040 210v-72h30v-30h34v44h20V90h18V74h8v16h24v58h26v62z"/></g>
+    <g stroke="#fff" stroke-width="1.6" fill="none" opacity=".9" id="cables"></g>
+    <g fill="#fff"><path d="M560 28l7 0 13 120h-9L563.500 70 556 148h-9zM760 28l7 0 13 120h-9L763.500 70 756 148h-9z"/><path d="M330 141h680v7H330z"/><path d="M400 148h7v30h-7zM480 148h7v30h-7zM660 148h7v30h-7zM860 148h7v30h-7zM940 148h7v30h-7z"/></g>
+    <g class="waves b"><path id="w1" fill="#0d479f"/></g>
+    <g class="waves"><path id="w2" fill="#093a86"/></g>
+  </svg>
+  <svg class="scene off" id="hills" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="690" cy="66" r="42" fill="#ffc83d"/>
+    <path fill="#c4532c" d="M0 210V120c90-60 170-70 260-20 80-70 190-80 290 0 110-60 200-50 300 10 100-70 230-70 350-20v120z"/>
+    <path fill="#8f3218" d="M0 210v-50c130-60 250-50 380-10 130-50 260-50 390 0 140-50 280-50 430-10v70z"/>
+    <path fill="#5f1f0f" d="M0 178h1200v32H0z"/><path fill="#fff" opacity=".5" d="M0 176h1200v2H0z"/>
+    <g class="train"><g fill="#fff"><rect width="84" height="25" y="149" rx="5"/><rect x="88" y="149" width="84" height="25" rx="5"/><path d="M176 149h62q22 4 26 25h-88z"/></g><path fill="#a8391b" d="M8 154h16v9H8zM30 154h16v9H30zM52 154h16v9H52zM96 154h16v9H96zM118 154h16v9h-16zM140 154h16v9h-16zM184 154h16v9h-16zM206 154h16v9h-16z"/></g>
+  </svg>
+  <div class="wrap">
+    <div class="bar">
+      <h1>Expenses</h1>
+      <button class="pill" id="where" aria-label="Change current location"><svg class="i"><use href="#pin"/></svg><span id="here">…</span><svg class="i"><use href="#down"/></svg></button>
+      <button class="round" id="gear" aria-label="Settings and import"><svg class="i"><use href="#cog"/></svg></button>
+    </div>
+    <div class="month">
+      <button class="round" id="prev" aria-label="Previous month"><svg class="i"><use href="#left"/></svg></button>
+      <b id="mon"></b>
+      <button class="round" id="next" aria-label="Next month"><svg class="i"><use href="#right"/></svg></button>
+    </div>
+    <div class="total" id="total">₹0</div>
+    <p class="delta" id="delta">Loading your expenses</p>
+    <p class="delta" id="perday"></p>
+    <button id="sync" hidden></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="split" aria-label="Spending by location">
+    <div class="two" id="two"></div>
+    <div class="share" id="share"></div>
+    <p class="aside" id="held" hidden></p>
+    <p class="aside" id="tripshare" hidden></p>
+    <p class="aside" id="leftnote" hidden></p>
+  </section>
+  <button id="tripnow" hidden></button>
+  <div class="tabs" role="group" aria-label="View"><button id="tab-overview" aria-pressed="true">Overview</button><button id="tab-insights" aria-pressed="false">Insights</button><button id="tab-trips" aria-pressed="false">Trips</button><button id="tab-money" aria-pressed="false">Money</button></div>
+  <div class="grid" id="overview">
+    <div class="side">
+      <section><h2>Last six months</h2><div class="cols" id="cols"></div><div class="names" id="names"></div><div class="key" id="key"></div></section>
+      <section><h2 id="cath">Where it went</h2><div class="cats" id="cats"></div></section>
+    </div>
+    <section>
+      <div class="top"><h2 id="listh">Expenses</h2><button class="link" id="clear" hidden>Show all</button></div>
+      <label class="search"><svg class="i"><use href="#find"/></svg><input id="q" type="search" placeholder="Search every month" aria-label="Search every month" autocomplete="off"></label>
+      <div id="list"></div>
+    </section>
+  </div>
+  <div class="grid" id="insights" hidden>
+    <div class="side">
+      <section><h2>What stands out</h2><ul class="facts" id="facts"></ul></section>
+      <section><div class="top"><h2>Budget and forecast</h2><button class="link" id="setbudget">Set budget</button></div><div id="budget"></div></section>
+      <section><h2>Everyday spending so far</h2><p class="aside">Leaves out rent, bills, flights and trips.</p><svg id="pace" role="img" aria-label="Running total by day against the month before"></svg></section>
+      <section><h2>Day by day</h2><div class="cal" id="cal"></div><p class="aside" id="calday" role="status"></p></section>
+      <section><h2>Average by weekday</h2><p class="aside">Everyday spending since you started.</p><div class="cats" id="week"></div></section>
+      <section><h2>Biggest everyday expenses</h2><table class="tbl" id="bigs"></table></section>
+    </div>
+    <div class="side">
+      <section><h2>Since you started</h2><p class="aside" id="since"></p><table class="tbl" id="life"></table>
+        <label class="f" style="margin-top:14px">Rent paid till<input id="renttill" type="date"></label><p class="aside" id="lifenote"></p></section>
+      <section><h2>Category changes</h2><p class="aside" id="vs"></p><table class="tbl" id="moves"></table></section>
+      <section id="placecmp" hidden><h2>Cost of each location</h2><table class="tbl" id="placetbl"></table></section>
+      <section><h2>What you buy most</h2><p class="aside">Everyday spending since you started.</p><table class="tbl" id="often"></table></section>
+    </div>
+  </div>
+  <div class="grid" id="money" hidden>
+    <section><div class="top"><h2>Income and savings</h2><span class="acts"><button class="link" data-cash="income">+ Income</button><button class="link" data-cash="saved">+ Savings</button></span></div><div id="purse"></div></section>
+    <div class="side">
+      <section><div class="top"><h2>Lent and borrowed</h2><button class="link" data-cash="loan">Add</button></div><p class="aside" id="owed"></p><div id="people"></div></section>
+      <section><div class="top"><h2>Work expenses</h2><button class="link" data-cash="work">Add</button></div><p class="aside" id="claim"></p><div id="work"></div></section>
+    </div>
+  </div>
+  <div id="trips" hidden>
+    <section><div class="top"><h2>Trips</h2><button class="link" id="newtrip">New trip</button></div><div id="triplist"></div></section>
+  </div>
+</main>
+
+<button class="add" id="add"><svg class="i"><use href="#plus"/></svg>Add expense</button>
+
+<dialog id="form" aria-labelledby="formh">
+  <form class="in" id="f" novalidate>
+    <div class="top"><h2 id="formh">Add expense</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="amt" id="amtbox"><label for="amount" id="rupee">₹</label><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount in rupees"><button type="button" id="sign" aria-pressed="false">Money back</button></div>
+    <label class="f">What for<input id="note" list="notes" maxlength="200" placeholder="Lunch, auto, tea" autocomplete="off"></label><datalist id="notes"></datalist>
+    <div class="chips quick" id="quick" role="group" aria-label="Used often"></div>
+    <fieldset><legend>Category</legend><div class="chips" id="catchips"></div></fieldset>
+    <label class="f" id="tripbox">Trip<select id="trip"></select></label>
+    <label class="f">Date<input id="date" type="date"></label>
+    <p class="f" id="tripnote" hidden></p>
+    <div class="where"><svg class="i"><use href="#pin"/></svg><label for="loc" id="loclabel">Saving to</label><select id="loc"></select></div>
+    <p class="err" id="ferr" role="alert" hidden></p>
+    <button class="go" id="save">Save</button>
+    <button type="button" class="alt" id="more">Save and add another</button>
+    <button type="button" class="del" id="del" hidden>Delete this expense</button>
+  </form>
+</dialog>
+
+<dialog id="wheredlg" aria-labelledby="whereh">
+  <div class="in">
+    <div class="top"><h2 id="whereh">Where are you now?</h2><button class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <p id="wheretext"></p>
+    <div class="stackv" id="placebtns"></div>
+    <form class="line" id="newplace"><input id="placename" maxlength="40" placeholder="Another place, such as Pune" aria-label="Another place" autocomplete="off"><button>Add</button></form>
+  </div>
+</dialog>
+
+<dialog id="cashdlg" aria-labelledby="cashh">
+  <form class="in" id="cashform" novalidate>
+    <div class="top"><h2 id="cashh"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="pick" id="cashway" role="group" aria-label="Direction"></div>
+    <label class="amt" id="cashbox"><span>₹</span><input id="cashamt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount in rupees"></label>
+    <label class="f" id="whobox">Who<input id="who" list="whos" maxlength="60" placeholder="Name" autocomplete="off"></label><datalist id="whos"></datalist>
+    <label class="f">Note<input id="cashnote" maxlength="200" autocomplete="off"></label>
+    <label class="f">Date<input id="cashdate" type="date"></label>
+    <p class="err" id="cerr" role="alert" hidden></p>
+    <button class="go">Save</button>
+    <button type="button" class="del" id="cdel" hidden>Delete this entry</button>
+  </form>
+</dialog>
+
+<dialog id="tripdlg" aria-labelledby="triph">
+  <form class="in" id="tripform" novalidate>
+    <div class="top"><h2 id="triph">New trip</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <label class="f">Name<input id="tname" maxlength="60" placeholder="Goa with friends" autocomplete="off"></label>
+    <div class="pair"><label class="f">First day<input id="tfrom" type="date"></label><label class="f">Last day<input id="tto" type="date"></label></div>
+    <label class="f">Location<input id="tplace" list="tplaces" maxlength="40" placeholder="Same as usual" autocomplete="off"></label><datalist id="tplaces"></datalist>
+    <p class="f">Between these dates, new expenses go to this trip and location. You can also add expenses after it ends.</p>
+    <p class="err" id="terr" role="alert" hidden></p>
+    <button class="go">Save trip</button>
+    <button type="button" class="del" id="tdel" hidden>Delete trip</button>
+  </form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="seth">
+  <div class="in">
+    <div class="top"><h2 id="seth">Settings</h2><button class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="stackv"><label class="f">Location<select id="current"></select></label><div class="tags" id="t-locations"></div>
+      <form class="line" data-add="locations"><input id="newloc" maxlength="40" placeholder="New location" aria-label="New location" autocomplete="off"><button>Add</button></form></div>
+    <div class="stackv"><h3>Categories</h3><div class="tags" id="t-categories"></div>
+      <form class="line" data-add="categories"><input id="newcat" maxlength="40" placeholder="New category" aria-label="New category" autocomplete="off"><button>Add</button></form></div>
+    <p class="f">Removing something here keeps the expenses that already use it.</p>
+    <button class="alt" id="openphone">Set up the phone app</button>
+    <button class="alt" id="openimport">Import from an older sheet</button>
+    <a class="link" id="sheet" target="_blank" rel="noopener">Open the Google Sheet</a>
+  </div>
+</dialog>
+
+<dialog id="budgetdlg" aria-labelledby="budh">
+  <form class="in" id="budform">
+    <div class="top"><h2 id="budh">Monthly budget</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <p>Fill in only the ones you want to track.</p>
+    <div class="pair" id="budfields"></div>
+    <button class="go">Save budget</button>
+  </form>
+</dialog>
+
+<dialog id="importdlg" aria-labelledby="imph">
+  <div class="in">
+    <div class="top"><h2 id="imph">Import from an older sheet</h2><button class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <form class="stackv" id="impfind"><label class="f">Link of the old Google Sheet<input id="impurl" type="url" placeholder="https://docs.google.com/spreadsheets/…" autocomplete="off"></label><button class="alt">Find my expenses</button></form>
+    <form class="stackv" id="impmap" hidden>
+      <div class="stackv" id="tables"></div>
+      <label class="f">Location for these expenses<select id="impplace"></select></label>
+      <button class="go">Import</button>
+    </form>
+    <p class="err" id="imperr" role="alert" hidden></p>
+  </div>
+</dialog>
+
+<dialog id="phonedlg" aria-labelledby="phoneh">
+  <div class="in">
+    <div class="top"><h2 id="phoneh">Phone app</h2><button class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <p id="phonetext">Getting your code</p>
+    <div id="qr" role="img" aria-label="QR code that sets up the phone app"></div>
+    <button class="alt" id="copylink" disabled>Copy the link instead</button>
+    <p class="f">Anyone with this code or link can see and change your expenses, so keep it to yourself. If a phone is lost, make a new code. Every phone then needs the new one.</p>
+    <button class="alt" id="newkey" disabled>Make a new code</button>
+  </div>
+</dialog>
+
+<div id="tip" hidden></div>
+<div id="toast" popover="manual" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="cog" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
+</defs></svg>
+
+<dialog id="pair" aria-labelledby="pairh">
+  <form class="in" id="pairform">
+    <h2 id="pairh">Connect this phone</h2>
+    <p id="pairtext"></p>
+    <label class="f">Phone link<input id="pairlink" autocomplete="off" required></label>
+    <button class="go">Connect</button>
+  </form>
+</dialog>
+
+<script>
+/* Phone version: talks to the sheet through a key-protected link instead of google.script.run.
+   Every change is written to the phone first and then sent, so nothing is lost without internet. */
+{
+  const KEY = 'expenses-link', DATA = 'expenses-data', QUEUE = 'expenses-queue', at = id => document.getElementById(id);
+  const read = s => { const m = /(?:^|#)([\w-]{20,})\.([0-9a-f]{64})\s*$/.exec(s || ''); return m && { id: m[1], key: m[2] }; };
+  const get = (k, none) => { try { return JSON.parse(localStorage.getItem(k)) || none; } catch (err) { return none; } };
+  const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let link = read(localStorage.getItem(KEY)), pairing = null, done;
+  function keep(l) {
+    if (link && link.id !== l.id) { localStorage.removeItem(DATA); }
+    link = l; localStorage.setItem(KEY, l.id + '.' + l.key);
+  }
+  const scanned = read(location.hash);
+  if (scanned) { keep(scanned); history.replaceState(null, '', location.pathname); }
+
+  function pair(text) {
+    at('pairtext').textContent = text;
+    if (!at('pair').open) at('pair').showModal();
+    return pairing = pairing || new Promise(ok => { done = ok; });
+  }
+  at('pair').addEventListener('cancel', ev => ev.preventDefault());
+  at('pairform').onsubmit = ev => {
+    ev.preventDefault();
+    const got = read(at('pairlink').value.trim());
+    if (!got) { at('pairtext').textContent = 'That is not a phone link. Copy it again from Settings on your computer.'; return; }
+    keep(got); at('pairlink').value = ''; at('pair').close(); pairing = null; done();
+  };
+
+  /* One call to the sheet. Throws {offline} when no answer came, so the change can wait. */
+  async function ask(name, arg) {
+    if (!link) await pair('On your computer, open Expenses, then Settings, then Set up the phone app. Scan the code, or paste the link here.');
+    let out;
+    try {
+      if (!navigator.onLine) throw 0;
+      const r = await fetch('https://script.google.com/macros/s/' + link.id + '/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: link.key, name, arg }), signal: AbortSignal.timeout(45000) });
+      out = await r.json();
+    } catch (err) { throw Object.assign(new Error(navigator.onLine ? 'Google did not answer. Try again.' : 'No internet connection.'), { offline: true }); }
+    if (out.denied) { link = null; localStorage.removeItem(KEY); localStorage.removeItem(DATA); await pair('This phone’s code no longer works. Scan the new one from your computer, or paste its link here.'); return ask(name, arg); }
+    if (out.error) throw new Error(out.error);
+    return out.ok;
+  }
+
+  /* The same changes the sheet makes, done on the saved copy. */
+  function apply(d, { name, arg }) {
+    if (name === 'saveExpense') { const i = d.expenses.findIndex(e => e.id === arg.id); if (i < 0) d.expenses.push(arg); else d.expenses[i] = arg; }
+    if (name === 'deleteExpenses') d.expenses = d.expenses.filter(e => !arg.includes(e.id));
+    if (name === 'saveSettings') {
+      if (arg.trips) (d.settings.trips || []).forEach(t => {
+        const now = arg.trips.find(x => x.id === t.id), to = now ? now.name : '';
+        if (to !== t.name) d.expenses.forEach(e => { if (e.trip === t.name) e.trip = to; });
+      });
+      Object.assign(d.settings, arg);
+    }
+    return d;
+  }
+  const local = () => { const d = get(DATA); return d && get(QUEUE, []).reduce(apply, d); };
+
+  let sending = null, trouble = '', writes = 0;
+  const mine = new Map();
+  /* Sends waiting changes in order. A change leaves the queue only once the sheet has answered. */
+  const send = () => sending = sending || (navigator.locks ? navigator.locks.request('expenses-send', sendAll) : sendAll()).finally(() => { sending = null; status(); });
+  async function sendAll() {
+    trouble = '';
+    for (let op; (op = get(QUEUE, [])[0]);) {
+      const waiter = mine.get(op.n);
+      const finish = () => { set(QUEUE, get(QUEUE, []).filter(x => x.n !== op.n)); mine.delete(op.n); };
+      try {
+        const got = await ask(op.name, op.arg), d = get(DATA);
+        if (d) set(DATA, apply(d, op));
+        finish();
+        if (waiter) waiter.ok(got);
+      } catch (err) {
+        if (!err.offline && waiter) { finish(); waiter.no(err); continue; }
+        if (!err.offline) trouble = err.message;
+        break;
+      }
+    }
+    /* Whatever is left is safe on the phone, so the screen carries on as saved. */
+    mine.forEach((w, n) => { const op = get(QUEUE, []).find(x => x.n === n); if (op) { mine.delete(n); w.ok(op.name === 'saveExpense' ? op.arg : op.name === 'deleteExpenses' ? op.arg.length : (local() || { settings: op.arg }).settings); } });
+  }
+  function status() {
+    const n = get(QUEUE, []).length, b = at('sync');
+    b.hidden = !n && navigator.onLine;
+    b.textContent = trouble ? `${n} ${n === 1 ? 'change has' : 'changes have'} not synced. Tap for details.` : n ? `${n} ${n === 1 ? 'change' : 'changes'} saved on this phone, waiting to sync` : 'No internet. You can still add expenses.';
+  }
+
+  async function fresh() {
+    for (;;) {
+      await send();
+      if (get(QUEUE, []).length) throw Object.assign(new Error('Waiting to sync.'), { offline: true });
+      const was = writes, d = await ask('load');
+      if (was === writes) { set(DATA, d); return d; }
+    }
+  }
+  let renewing = false;
+  async function renew() {
+    if (renewing) return;
+    renewing = true;
+    try {
+      let was = writes; let d = await fresh();
+      for (let i = 0; i < 100 && !(was === writes && window.freshData && window.freshData(d)); i++) { await new Promise(r => setTimeout(r, 1500)); if (was !== writes) { was = writes; d = await fresh(); } }
+    } catch (err) { /* the saved copy stays on screen */ }
+    renewing = false; status();
+  }
+
+  window.demoServer = async (name, arg) => {
+    if (name === 'load') {
+      const d = link && local();
+      if (d) { setTimeout(renew); return d; }
+      return fresh();
+    }
+    writes++;
+    const n = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    set(QUEUE, [...get(QUEUE, []), { n, name, arg }]);
+    const result = new Promise((ok, no) => mine.set(n, { ok, no }));
+    status();
+    (async () => { while (mine.has(n)) await send(); })();
+    return result;
+  };
+  at('sync').onclick = async () => {
+    if (trouble && confirm(`Google Sheets refused a change: ${trouble}\n\nTry again? Cancel lets you remove it.`)) trouble = '';
+    else if (trouble && confirm('Remove this change from the phone? It will not be saved.')) { set(QUEUE, get(QUEUE, []).slice(1)); trouble = ''; }
+    renew();
+  };
+  addEventListener('online', renew); addEventListener('offline', status);
+  status();
+
+  /* A new version is picked up on opening, and on coming back after half an hour away. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (left && Date.now() - left > 18e5 && navigator.onLine && !document.querySelector('dialog[open], .wait')) location.reload();
+    else renew();
+  });
+}
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const inr = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+  const two = n => String(n).padStart(2, '0');
+  const short = n => n < 0 ? '\u2212' + short(-n) : n >= 1e5 ? '₹' + +(n / 1e5).toFixed(1) + 'L' : n >= 1e3 ? '₹' + +(n / 1e3).toFixed(1) + 'k' : '₹' + Math.round(n);
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
+  const asDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+  const shift = (m, n) => { const d = asDate(m); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + two(d.getMonth() + 1); };
+  const say = (s, o) => asDate(s).toLocaleDateString('en-IN', o);
+  /* A deposit comes back, so it is listed but left out of every total. */
+  const held = e => e.category === 'Deposit';
+  const sum = a => Math.round(a.filter(e => !held(e)).reduce((t, e) => t + e.amount * 100, 0)) / 100;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Calls a function in Code.gs and returns a promise. */
+  const server = window.demoServer || ((name, arg) => new Promise((ok, no) =>
+    google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
+
+  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [] };
+  let rules = [], all = [], cash = [], openWho = '', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
+  const waiting = new Set();
+  /* A trip is on between its dates. Its location then stands in for the usual one. */
+  const onTrip = () => S.trips.find(t => t.from <= today() && today() <= t.to);
+  const here = () => (onTrip() || {}).place || S.current;
+  let openTrip = '';
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const inScope = e => !scope || same(e.location, scope);
+  /* A location keeps its colour everywhere: it comes from its position in the list. */
+  const color = p => { const i = S.locations.findIndex(l => same(l, p)); return 'var(--l' + (i < 0 || i > 5 ? 6 : i) + ')'; };
+  const byPlace = l => { const g = {}; l.forEach(e => { const p = S.locations.find(x => same(x, e.location)) || e.location; (g[p] = g[p] || []).push(e); }); return g; };
+
+  const wave = (y, a) => { let d = `M-120 ${y}`; for (let x = -120; x < 1440; x += 120) d += `q30 ${-a} 60 0t60 0`; return d + 'V215H-120z'; };
+  const hillsArt = $('hills').innerHTML;
+  /* ---------- the picture behind the total, chosen by the location ---------- */
+  const at = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+  const fill = (c, d) => `<path fill="${c}" d="${d}"/>`;
+  const sun = (x, y, c) => `<circle cx="${x}" cy="${y}" r="40" fill="${c || '#ffc83d'}"/>`;
+  const palm = (x, y, s, c) => at(x, y, s, `<path d="M0 0q-6-42 5-80" stroke="${c}" stroke-width="6" fill="none"/>` + fill(c, 'M5-80q-22-18-44 6q20-8 44-6q-32 4-36 34q14-24 36-34q4 14-4 32q14-14 4-32q26 4 34 32q0-28-34-32q24-6 44 8q-16-26-44-8q-2-20-24-26q18 8 24 26q6-18 26-22q-22-4-26 22z'));
+  const tree = (x, y, s, c) => at(x, y, s, fill(c, 'M-3 0v-24h6v24z') + `<circle cy="-36" r="20" fill="${c}"/><circle cx="-14" cy="-26" r="13" fill="${c}"/><circle cx="14" cy="-27" r="14" fill="${c}"/>`);
+  const pine = (x, y, s, c) => at(x, y, s, fill(c, 'M0-60l14 24h-7l12 20h-8l11 16h-44l11-16h-8l12-20h-7z'));
+  const mill = (x, y, s) => at(x, y, s, fill('#fff', 'M-2.500 0L-1.500-84h3L2.500 0z') + `<g transform="translate(0 -84)"><g class="spin" fill="#fff">${[0, 120, 240].map(r => `<path transform="rotate(${r})" d="M-2 0Q-5-22 0-46Q3-22 2 0z"/>`).join('')}</g><circle r="3.500" fill="#fff"/></g>`);
+  const waves = (a, b) => `<g class="waves b">${fill(a, wave(168, 10))}</g><g class="waves">${fill(b, wave(184, 9))}</g>`;
+  const land = (c, y) => fill(c, `M0 ${y}q150-16 300 0t300 0 300 0 300 0V210H0z`);
+  const cols = (x, n, gap, y, h, w) => Array.from({ length: n }, (_, i) => `M${x + i * gap} ${y}h${w}v${h}h-${w}z`).join('');
+  const arch = (x, y, w, h) => `M${x} ${y}v-${h - w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0v${h - w / 2}z`;
+  const ridge = c => fill(c, 'M0 210V128l70-34 50 22 80-52 66 40 54-28 72 46 58-64 46 26 60-50 74 58 44-26 62 44 70-54 62 40 58-26 76 50 68-34 60 28 70-40V210z');
+
+  const SCENES = [
+    ['mumbai', /mumbai|bombay|thane/, ''],
+    ['coimbatore', /coimbatore|kovai|pollachi|palladam|tiruppur|tirupur/, '#125a5e #2f9484 #0b3d42 #1f6a62', () => sun(700, 62) + ridge('#2b8577') + fill('#1d6d5f', 'M0 210v-62c90-34 190-40 300-8 90-40 200-44 300-4 100-36 220-38 320 2 90-30 190-32 280-4v76z') + mill(462, 152, .8) + mill(540, 146, 1) + mill(628, 150, .85) + mill(1000, 150, 1) + mill(230, 150, .9) + land('#0f4a40', 158) + palm(420, 168, .85, '#0a3a32') + palm(744, 166, 1, '#0a3a32') + palm(780, 170, .75, '#0a3a32') + palm(150, 168, 1, '#0a3a32') + palm(1090, 168, .9, '#0a3a32')],
+    ['bangalore', /bangalore|bengaluru|mysore|mysuru/, '#4f3a96 #8a63c4 #30235f #573d85', () => sun(740, 58) + fill('#7450b0', 'M0 210V126h50v-24h46v34h40V92h54v40h70v-22h60v30h560v-40h52v26h60V88h50v40h60v-20h98v102z') + fill('#fff', 'M440 152v-46h320v46zM430 98h340v8H430zM540 98V82h120v16zM532 78h136v5H532zM570 78a30 26 0 0 1 60 0zM598 52V38h4v14zM452 98V84h28v14zM456 84a10 9 0 0 1 20 0zM720 98V84h28v14zM724 84a10 9 0 0 1 20 0zM420 152h360v7H420z') + fill('#7450b0', cols(454, 8, 11, 112, 40, 5) + cols(664, 8, 11, 112, 40, 5) + cols(556, 7, 14, 112, 40, 6)) + land('#35246e', 158) + [410, 380, 790, 830, 330, 880, 220, 1010].map((x, i) => tree(x, 164, .8 + i % 3 / 6, i % 2 ? '#d58ae0' : '#2b1d5a')).join('')],
+    ['chennai', /chennai|madras|mahabalipuram|mamallapuram/, '#8f3140 #d3705a #571c28 #934839', () => sun(520, 70) + fill('#c25c50', 'M0 210v-66h60v-20h50v26h70v-34h40v40h110v-18h60v72zM860 210v-60h50v-26h44v30h80v-20h60v26h106v50z') + fill('#fff', 'M640 158l8-104h28l8 104zM642 46h40v8h-40zM648 46V32h28v14zM646 32l16-14 16 14z') + fill('#b3262e', 'M646.500 74l1.500-18h28l1.500 18zM643.500 114l1.500-20h34l1.500 20zM640 154l1.500-20h41l1.500 20z') + fill('#ffe08a', 'M676 36l170-22v36zM648 36L478 14v36z').replace('<path', '<path opacity=".35"') + waves('#6d2434', '#4d1624') + fill('#3b0f1b', 'M452 160q30 12 64 0l-8 14h-48zM482 158v-34l20 30z')],
+    ['delhi', /delhi|gurgaon|gurugram|noida/, '#7d4310 #c47a2e #4d290a #86501c', () => sun(700, 66) + fill('#d89046', 'M0 210v-66h80v-22h60v26h110v-16h90v78zM850 210v-70h70v-20h60v30h100v-22h120v82z') + fill('#fff', `M540 158V56h120v102h-28v-46a32 32 0 0 0-64 0v46zM530 48h140v8H530zM548 38h104v10H548zM566 30h68v8h-68z`) + fill('#c47a2e', 'M548 68h20v4h-20zM632 68h20v4h-20z') + land('#5a300c', 158) + [440, 480, 720, 762, 380, 830].map((x, i) => tree(x, 162, .7 + i % 2 / 6, '#3f2107')).join('')],
+    ['hyderabad', /hyderabad|secunderabad/, '#5a2a66 #a0578f #371840 #6d3a62', () => sun(720, 60) + fill('#8d4a80', 'M0 210v-70h90v-24h60v34h120v-20h90v80zM840 210v-64h80v-30h70v36h90v-22h120v80z') + fill('#fff', 'M536 158V92h128v66h-44v-26a20 20 0 0 0-40 0v26zM530 84h140v8H530zM548 84V72h104v12z' + [526, 658].map(x => `M${x} 158V44h16v114zM${x - 4} 98h24v5h-24zM${x - 4} 66h24v5h-24zM${x - 2} 44a10 14 0 0 1 20 0zM${x + 7} 30v-12h2v12z`).join('')) + fill('#a0578f', arch(556, 84, 12, 10) + arch(576, 84, 12, 10) + arch(596, 84, 12, 10) + arch(616, 84, 12, 10) + arch(634, 84, 12, 10)) + land('#3a1743', 158)],
+    ['kolkata', /kolkata|calcutta|howrah/, '#1b466e #4a86ae #102b45 #2d5a79', () => sun(600, 58) + fill('#3a7199', 'M0 210v-60h70v-22h50v26h90v-16h80v72zM900 210v-62h60v-24h60v30h90v-18h90v74z') + `<g fill="none" stroke="#fff" stroke-width="5"><path d="M330 138h540M330 146h540M340 138Q440 118 474 44Q600 118 726 44Q760 118 860 138"/><path stroke-width="3" d="M474 44v102M726 44v102M474 60l44 78M474 90l-40 48M518 80v58l44-38v38l38-30v30l38-30 0 30 44-58v58l44-78M726 90l40 48M434 110v28M766 110v28"/></g>` + fill('#fff', 'M466 38h16v124h-16zM718 38h16v124h-16z') + waves('#17405f', '#0e2d47')],
+    ['pune', /pune|poona/, '#8f3a1c #d27038 #5a2311 #934c24', () => sun(710, 62) + ridge('#c05a2c') + fill('#fff', 'M500 158V90h36V74h16v-8h22v8h52v-8h22v8h16v16h36v68zM500 90v-8h8v8zM516 90v-8h8v8zM676 90v-8h8v8zM692 90v-8h8v8zM598 66V32h3v34z') + fill('#ffc83d', 'M601 32l26 8-26 9z') + fill('#d27038', arch(582, 158, 36, 56) + arch(520, 124, 10, 18) + arch(670, 124, 10, 18)) + land('#5f1f0f', 158)],
+    ['jaipur', /jaipur|jodhpur|udaipur|jaisalmer|rajasthan/, '#8c2b50 #cf6684 #561a31 #8c4259', () => sun(720, 60) + fill('#bb5574', 'M0 210v-60q160-40 320-4t300-4 300 2 280-2v68z') + fill('#fff', 'M470 158v-52h30V84h34V62h36V44h60v18h36v22h34v22h30v52z' + [[584, 44, 32], [544, 62, 18], [638, 62, 18], [506, 84, 20], [674, 84, 20], [474, 106, 20], [706, 106, 20]].map(([x, y, w]) => `M${x} ${y}a${w / 2} ${w / 2} 0 0 1 ${w} 0z`).join('')) + fill('#cf6684', [66, 90, 114, 138].map((y, r) => Array.from({ length: [4, 6, 9, 11][r] }, (_, i, n = [4, 6, 9, 11][r]) => arch(596 - n * 10 + i * 20 + 5, y + 12, 10, 16)).join('')).join('')) + land('#5a1530', 158)],
+    ['agra', /agra|lucknow/, '#2b5580 #7199b8 #1a344f #456480', () => sun(740, 56) + fill('#fff', 'M520 150v-52h50V84h60v14h50v52zM566 84q-14-34 34-52 48 18 34 52zM598 34V18h4v16zM530 98a14 14 0 0 1 28 0zM642 98a14 14 0 0 1 28 0zM480 150h240v8H480z' + [492, 700].map(x => `M${x} 150l2-84h6l2 84zM${x - 1} 66a6 8 0 0 1 12 0z`).join('')) + fill('#7199b8', arch(586, 150, 28, 46) + arch(534, 150, 14, 22) + arch(652, 150, 14, 22) + arch(534, 122, 14, 18) + arch(652, 122, 14, 18)) + land('#1f4a45', 158) + [430, 456, 744, 770].map(x => pine(x, 164, .7, '#17393a')).join('')],
+    ['kerala', /kerala|kochi|cochin|alleppey|alappuzha|kumarakom|trivandrum|thiruvananthapuram|kozhikode|calicut|thrissur|palakkad/, '#0d5c45 #35977a #083a2c #20654f', () => sun(690, 62) + fill('#2a8266', 'M0 210v-66q150-34 300-6t300-6 300 4 300-4v78z') + [120, 300, 418, 452, 752, 786, 930, 1080].map((x, i) => palm(x, 158, .8 + i % 3 / 6, '#0a3f30')).join('') + fill('#0a3f30', 'M0 154h1200v14H0z') + `<g class="bob">${fill('#fff', 'M510 156q90 26 184 0l14-10-24 32q-80 14-160 0l-26-32z') + fill('#ffe3a3', 'M536 154v-20q66-44 130 0v20z') + fill('#0d5c45', cols(552, 5, 22, 136, 14, 12))}</g>` + waves('#0b4a3a', '#073428')],
+    ['snow', /manali|shimla|ladakh|\bleh\b|kashmir|srinagar|gulmarg|himalaya|himachal|sikkim|gangtok|darjeeling|nainital|mussoorie|rishikesh|dehradun|uttarakhand|nepal|kathmandu|switzerland|bhutan|spiti|kasol/, '#234a80 #6594c8 #152d4f #3e618a', () => sun(520, 58) + fill('#4a78ad', 'M0 210v-70l110-66 90 58 110-84 120 92 100-60 130 70 120-96 130 92 100-58 90 62 100-50v110z') + fill('#33609a', 'M300 210l170-130 80 60 100-108 150 128 70-44 120 94z') + fill('#fff', 'M650 32l-46 50 18-4 14 14 16-14 16 16 12-14 18 6zM470 80l-34 26 16 0 12 8 12-10 18 6zM780 38l-30 26 14 0 12 10 12-10 20 8z') + land('#17365f', 160) + [400, 430, 462, 740, 770, 798, 330, 860, 200, 1000].map((x, i) => pine(x, 168, .7 + i % 3 / 5, '#0f2747')).join('')],
+    ['hillstation', /ooty|udhagamandalam|coonoor|munnar|kodaikanal|coorg|madikeri|wayanad|yercaud|valparai|lonavala|khandala|mahabaleshwar|panchgani|matheran|chikmagalur|shillong|meghalaya|assam/, '#2c5f2e #6da04a #1b3d1e #47692f', () => sun(690, 58) + fill('#5a9043', 'M0 210v-70q120-66 260-26 120-70 280 0 130-60 260 0 160-56 400 4v92z') + fill('#3f7836', 'M0 210v-46q200-60 420-14 180-56 380 0 200-50 400-6v66z') + `<g fill="none" stroke="#8fc162" stroke-width="3" opacity=".7">${[0, 1, 2, 3].map(i => `<path d="M380 ${162 + i * 10}q200-54 440 ${i * 2}M-20 ${168 + i * 10}q220-44 420-8M800 ${164 + i * 10}q200-40 420 0"/>`).join('')}</g>` + [430, 460, 744, 772].map((x, i) => pine(x, 152 + i % 2 * 5, .8, '#214b22')).join('') + fill('#fff', 'M566 136v-18h54v18z') + fill('#b3452e', 'M560 118l14-16h38l14 16z')],
+    ['beach', /goa|pondicherry|puducherry|gokarna|andaman|vizag|visakhapatnam|mangalore|mangaluru|puri|varkala|kovalam|rameswaram|kanyakumari|daman|diu|alibag|maldives|bali|phuket|sri lanka|thailand|beach/, '#0b5f78 #2f9fa6 #073d4e #1f6b72', () => sun(560, 78) + `<g class="waves b">${fill('#1c8391', wave(118, 6))}</g><g class="waves">${fill('#136f80', wave(136, 7))}</g>` + `<g class="bob">${fill('#fff', 'M640 112q22 9 46 0l-6 10h-34zM662 110V74l22 32z')}</g>` + fill('#ffd98f', 'M0 210v-46q300-22 600-6t600-4v56z') + palm(424, 172, 1.05, '#0a4350') + palm(456, 176, .8, '#0a4350') + palm(766, 172, 1.1, '#0a4350') + palm(190, 172, 1, '#0a4350') + palm(1040, 172, 1, '#0a4350') + fill('#e0562b', 'M560 156q26-34 58 0z') + fill('#fff', 'M588 138h2.500v30h-2.500z')],
+    ['city', /dubai|abu dhabi|singapore|london|new york|san francisco|tokyo|hong kong|kuala lumpur|bangkok|paris|sydney|toronto|doha|ahmedabad|surat|nagpur|indore|bhopal|madurai|trichy|salem|vijayawada|chandigarh|\busa?\b|america|germany|berlin/, '#23407a #5c7fc0 #14264a #3a5388', () => sun(690, 60) + fill('#4a6bab', 'M0 210V120h60V90h50v44h44V76h50v50h60v-30h60v40h50V70h46v54h50V58h40v60h60V80h54v46h60V64h48v60h60V92h56v36h60V74h50v56h60v-34h60v30h82v88z') + fill('#fff', 'M430 158V98h40v60zM478 158V74h34v84zM520 158v-48h38v48zM570 158V54l18-18 18 18v104zM616 158V92h36v66zM664 158V70h30v88zM704 158v-50h46v50zM587 36V18h2v18z') + fill('#5c7fc0', [[438, 106], [486, 84], [528, 118], [580, 64], [624, 100], [671, 80], [714, 116]].map(([x, y]) => [0, 1, 2].map(i => `M${x} ${y + i * 14}h7v7h-7zM${x + 13} ${y + i * 14}h7v7h-7z`).join('')).join('')) + land('#1a2f5c', 158)],
+  ];
+  const plain = ['', null, '#a8391b #dd6a3a #6d2714 #9c4526', () => hillsArt];
+  const sceneFor = name => SCENES.find(s => s[1].test(String(name || '').toLowerCase()));
+  let sceneNow = 'mumbai', sceneTimer;
+  function drawScene() {
+    const t = onTrip(), s = sceneFor(t && !t.place && t.name) || sceneFor(here()) || plain;
+    if (s[0] === sceneNow) return;
+    sceneNow = s[0];
+    const sea = s[0] === 'mumbai', el = $('hills');
+    $('sea').classList.toggle('off', !sea); el.classList.add('off');
+    ['--sky', '--sky2'].forEach((v, i) => { const c = s[2].split(' '); if (sea) document.body.style.removeProperty(v); else document.body.style.setProperty(v, `light-dark(${c[i]},${c[i + 2]})`); });
+    clearTimeout(sceneTimer);
+    if (!sea) sceneTimer = setTimeout(() => { el.innerHTML = s[3](); el.getBoundingClientRect(); el.classList.remove('off'); }, calm.matches ? 0 : 350);
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    const mine = all.filter(e => e.date.startsWith(month));
+    const t = sum(mine);
+    $('here').textContent = here();
+    drawScene();
+    $('mon').textContent = say(month, { month: 'long', year: 'numeric' });
+    $('next').disabled = month >= today().slice(0, 7) && ![...all, ...cash].some(e => e.date.slice(0, 7) > month);
+    count(t);
+    const before = sum(all.filter(e => e.date.startsWith(shift(month, -1)))), diff = Math.round((t - before) * 100) / 100;
+    const prev = say(shift(month, -1), { month: 'long' });
+    $('delta').textContent = !before ? 'spent in total' : diff === 0 ? 'the same as ' + prev : inr(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + prev + (month === today().slice(0, 7) ? ', so far' : '');
+    const now = today(), start = all.reduce((a, e) => e.date < a ? e.date : a, now);
+    const len = month === now.slice(0, 7) ? asDate(now).getDate() : new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
+    const days = Math.max(1, len - (month === start.slice(0, 7) ? asDate(start).getDate() - 1 : 0));
+    const live = sum(mine.filter(e => e.category !== 'Rent'));
+    $('perday').textContent = t > 0 ? inr(Math.round(t / days)) + ' a day' + (live < t ? ', ' + inr(Math.round(live / days)) + ' without rent' : '') : '';
+    const dep = Math.round(mine.filter(held).reduce((n, e) => n + e.amount, 0) * 100) / 100;
+    $('held').hidden = !dep;
+    $('held').textContent = inr(Math.abs(dep)) + (dep > 0 ? ' paid as a deposit' : ' of deposits returned') + ' this month is not counted in the totals.';
+    const went = mine.filter(e => e.trip && !held(e));
+    $('tripshare').hidden = !went.length;
+    $('tripshare').textContent = `${inr(sum(went))} of this month was for ${[...new Set(went.map(e => e.trip))].join(' and ')}.`;
+    const pot = purse();
+    $('leftnote').hidden = !pot.income;
+    $('leftnote').textContent = pot.left < 0 ? `You are ${inr(-pot.left)} over this month's income.` : `${inr(pot.left)} is left of this month's income.`;
+    const on = onTrip();
+    $('tripnow').hidden = !on || view === 'trips';
+    if (on) $('tripnow').innerHTML = `<span><b>${esc(on.name)}</b>On until ${say(on.to, { day: 'numeric', month: 'short' })}</span><strong>${inr(sum(all.filter(e => e.trip === on.name)))}</strong>`;
+    const groups = byPlace(mine);
+    const spots = [...new Set([...S.locations.filter(p => groups[p] || same(p, S.current) || p === scope), ...Object.keys(groups)])];
+    $('two').innerHTML = spots.map(p => `<button data-scope="${esc(p)}" style="--c:${color(p)}" aria-pressed="${scope === p}"><small><span class="dot"></span>${esc(p)}</small><strong>${inr(sum(groups[p] || []))}</strong></button>`).join('');
+    $('share').innerHTML = spots.map(p => `<i style="--c:${color(p)}" data-w="${t > 0 ? Math.max(0, sum(groups[p] || []) / t * 100) : 0}"></i>`).join('');
+    grow($('share'), 'width');
+    drawMonths();
+    const list = mine.filter(inScope), name = scope ? ' in ' + scope : '';
+    $('cath').textContent = 'Where it went' + name;
+    bars($('cats'), list, 'category', scope ? color(scope) : 'var(--soft)');
+    drawList(list, name);
+    if (view === 'insights') drawInsights(list);
+    if (view === 'trips') drawTrips();
+    if (view === 'money') drawMoney();
+  }
+
+  function bars(el, list, key, fill) {
+    const g = {};
+    list.filter(e => !held(e)).forEach(e => (g[e[key]] = g[e[key]] || []).push(e));
+    const rows = Object.entries(g).map(([k, v]) => [k, sum(v)]).sort((a, b) => b[1] - a[1]);
+    el.style.setProperty('--bars', fill);
+    el.innerHTML = rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
+    grow(el, 'width');
+  }
+  function grow(el, prop) {
+    el.getBoundingClientRect();
+    requestAnimationFrame(() => el.querySelectorAll('[data-w]').forEach(i => { i.style[prop] = i.dataset.w + (prop === 'width' ? '%' : 'px'); }));
+  }
+
+  function drawMonths() {
+    const now = today().slice(0, 7), end = month > shift(now, -6) && month <= now ? now : month;
+    const ms = [-5, -4, -3, -2, -1, 0].map(n => shift(end, n)).map(m => {
+      const l = all.filter(e => e.date.startsWith(m));
+      return { m, g: Object.entries(byPlace(l)).map(([p, v]) => [p, sum(v)]).filter(x => x[1]).sort((a, b) => S.locations.indexOf(b[0]) - S.locations.indexOf(a[0])), t: sum(l) };
+    });
+    const max = Math.max(1, ...ms.map(x => x.t));
+    $('cols').innerHTML = ms.map(x => {
+      const label = `${say(x.m, { month: 'long', year: 'numeric' })}\n${x.g.map(([p, v]) => p + ': ' + inr(v) + '\n').join('')}Total: ${inr(x.t)}`;
+      return `<button data-m="${x.m}" aria-pressed="${x.m === month}" aria-label="${esc(label)}" data-tip="${esc(label)}"><em>${x.t ? short(x.t) : ''}</em>${x.g.filter(g => g[1] > 0).map(([p, v], i) => `<i class="${i ? '' : 'top'}" style="--c:${color(p)}" data-w="${Math.max(2, v / max * 165)}"></i>`).join('')}</button>`;
+    }).join('');
+    $('names').innerHTML = ms.map(x => `<span>${say(x.m, { month: 'short' })}</span>`).join('');
+    $('key').innerHTML = [...new Set(ms.flatMap(x => x.g.map(g => g[0])))].map(p => `<span><i class="dot" style="--c:${color(p)}"></i>${esc(p)}</span>`).join('');
+    grow($('cols'), 'height');
+  }
+
+  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}<svg class="i"><use href="#pen"/></svg></strong><small><span class="dot" style="--c:${color(e.location)}"></span>${esc([e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
+
+  function drawTrips() {
+    const now = today();
+    $('triplist').innerHTML = S.trips.slice().sort((a, b) => b.from.localeCompare(a.from)).map(t => {
+      const l = all.filter(e => e.trip === t.name).sort((a, b) => b.date.localeCompare(a.date)), cost = sum(l), days = apart(t.from, t.to), open = openTrip === t.id;
+      const months = Object.entries(l.filter(e => !held(e)).reduce((g, e) => { const m = e.date.slice(0, 7); (g[m] = g[m] || []).push(e); return g; }, {})).sort();
+      const when = t.from === t.to ? nice(t.from) : `${say(t.from, { day: 'numeric', month: 'short', year: t.from.slice(0, 4) === t.to.slice(0, 4) ? undefined : 'numeric' })} to ${nice(t.to)}`;
+      return `<div class="trip"><button data-trip="${esc(t.id)}" aria-expanded="${open}"><b>${esc(t.name)}</b><strong>${inr(cost)}</strong><small>${esc([when, t.place].filter(Boolean).join(', '))}</small><small>${t.from > now ? 'Not started' : t.to >= now ? 'On now' : whole(cost / days) + ' a day'}</small></button>${open ? `<div class="more"><div class="cats"></div>${months.length ? `<small>Counted in ${months.map(([m, v]) => `${say(m, { month: 'long', year: 'numeric' })}: ${inr(sum(v))}`).join(', ')}.</small>` : ''}<div>${l.map(e => rowOf(e, true)).join('')}</div><button class="go" data-tadd>Add to this trip</button><button class="alt" data-tedit>Edit trip</button></div>` : ''}</div>`;
+    }).join('') || '<p class="none">No trips yet. Make one to see what it cost you. Its expenses still count in their month.</p>';
+    const t = S.trips.find(x => x.id === openTrip), box = document.querySelector('.trip .cats');
+    if (t && box) { bars(box, all.filter(e => e.trip === t.name), 'category', 'var(--home)'); if (!box.querySelector('p')) box.innerHTML = '<span class="f">Nothing added to this trip yet.</span>'; }
+    fresh = '';
+  }
+
+  /* ---------- money that is not spending ---------- */
+  const add = l => Math.round(l.reduce((n, e) => n + e.amount * 100, 0)) / 100;
+  /* What is left is income minus everything that went out this month, deposits and loans included. */
+  function purse() {
+    const at = k => add(cash.filter(e => e.kind === k && e.date.startsWith(month))), mine = all.filter(e => e.date.startsWith(month));
+    const p = { income: at('income'), spent: sum(mine), saved: at('saved'), loan: at('loan'), work: at('work'), dep: add(mine.filter(held)) };
+    p.left = Math.round((p.income - p.spent - p.saved - p.loan - p.work - p.dep) * 100) / 100;
+    return p;
+  }
+  const newest = l => l.map((e, i) => [e, i]).sort((a, b) => b[0].date.localeCompare(a[0].date) || b[1] - a[1]).map(x => x[0]);
+  const WAYS = { income: [], saved: ['Moved to savings', 'Took out'], loan: ['I gave', 'I got'], work: ['I paid', 'Company paid back'] };
+  const wayOf = e => e.kind === 'income' ? 'Income' : WAYS[e.kind][e.amount < 0 ? 1 : 0];
+  const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}"><b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}<svg class="i"><use href="#pen"/></svg></strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
+
+  function drawMoney() {
+    const p = purse(), name = say(month, { month: 'long' }), kept = add(cash.filter(e => e.kind === 'saved')), neg = n => inr(n ? -n : 0);
+    const lines = [['Income', inr(p.income)], ['Spent', neg(p.spent)], ['Moved to savings', neg(p.saved)], ...[['Lent and borrowed', p.loan], ['Work expenses', p.work], ['Deposits', p.dep]].filter(x => x[1]).map(([n, v]) => [n, neg(v)]), ['Left', inr(p.left)]];
+    const rows = newest(cash.filter(e => (e.kind === 'income' || e.kind === 'saved') && e.date.startsWith(month)));
+    $('purse').innerHTML = (p.income ? `<p class="big">${inr(p.left)}</p><p>left of ${name}'s income${p.saved > 0 ? `, after saving ${Math.round(p.saved / p.income * 100)}% of it` : ''}.</p><table class="tbl">${table(['', name], lines, true)}</table>` : `<p class="aside">Add ${name}'s income to see how much of it is left.</p>`)
+      + (kept ? `<p class="aside">${inr(kept)} saved in total since you started.</p>` : '') + `<div style="margin-top:12px">${rows.map(cashRow).join('')}</div>`;
+
+    const by = {};
+    cash.filter(e => e.kind === 'loan').forEach(e => { const k = e.person.toLowerCase(); (by[k] = by[k] || []).push(e); });
+    const folk = Object.entries(by).map(([k, l]) => ({ k, l: newest(l), who: l[0].person, due: add(l) })).sort((a, b) => !a.due - !b.due || Math.abs(b.due) - Math.abs(a.due));
+    const owed = folk.filter(x => x.due > 0).reduce((n, x) => n + x.due, 0), owe = -folk.filter(x => x.due < 0).reduce((n, x) => n + x.due, 0);
+    $('owed').textContent = !folk.length ? 'Keep track of money between you and others. It never counts as spending.' : [owed ? `You are owed ${inr(owed)}` : '', owe ? `you owe ${inr(owe)}` : ''].filter(Boolean).join(' and ').replace(/^y/, 'Y') + (owed || owe ? '.' : 'Everything is settled.');
+    $('people').innerHTML = folk.map(x => `<div class="trip"><button data-who="${esc(x.k)}" aria-expanded="${openWho === x.k}"><b>${esc(x.who)}</b><strong>${x.due ? inr(Math.abs(x.due)) : ''}</strong><small>${x.due > 0 ? 'Owes you' : x.due < 0 ? 'You owe' : 'Settled'}</small></button>${openWho === x.k ? `<div class="more"><div>${x.l.map(cashRow).join('')}</div>${x.due ? `<button class="alt" data-settle="${esc(x.k)}">Settle ${inr(Math.abs(x.due))}</button>` : ''}</div>` : ''}</div>`).join('');
+
+    const jobs = newest(cash.filter(e => e.kind === 'work')), due = add(jobs);
+    $('claim').textContent = !jobs.length ? 'Costs your company pays back. They never count as your spending.' : due > 0 ? `Your company owes you ${inr(due)}.` : due < 0 ? `Your company has paid ${inr(-due)} more than you entered.` : 'Everything has been paid back.';
+    $('work').innerHTML = `<div>${jobs.slice(0, 30).map(cashRow).join('')}</div>` + (due > 0 ? `<button class="alt" data-settle="">Company paid back ${inr(due)}</button>` : '');
+  }
+
+  let cashEdit = null, cashKind = '';
+  function openCash(kind, e, fill) {
+    cashEdit = e || null; cashKind = kind;
+    const from = e || fill || {}, back = from.amount < 0;
+    $('cashh').textContent = { income: 'Income', saved: 'Savings', loan: 'Lent or borrowed', work: 'Work expense' }[kind];
+    $('cashway').hidden = !WAYS[kind].length;
+    $('cashway').innerHTML = WAYS[kind].map((w, i) => `<button type="button" aria-pressed="${back === !!i}">${w}</button>`).join('');
+    $('cashamt').value = from.amount ? Math.abs(from.amount) : '';
+    $('whobox').hidden = kind !== 'loan'; $('who').value = from.person || '';
+    $('whos').innerHTML = [...new Set(cash.map(x => x.person).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+    $('cashnote').value = from.note || ''; $('cashnote').placeholder = { income: 'Salary', saved: 'Optional', loan: 'Optional', work: 'Client lunch' }[kind];
+    $('cashdate').value = e ? e.date : today();
+    $('cerr').hidden = true; $('cdel').hidden = !e;
+    $('cashdlg').showModal(); if (!from.amount) $('cashamt').focus();
+  }
+  $('cashway').onclick = ev => { const b = ev.target.closest('button'); if (b) $('cashway').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('cashform').onsubmit = ev => {
+    ev.preventDefault();
+    const n = Math.round(Number($('cashamt').value.replace(/[₹,\s]/g, '')) * 100) / 100, typed = $('who').value.trim();
+    const bad = !(n > 0) ? 'Enter an amount above zero.' : cashKind === 'loan' && !typed ? 'Enter who it was with.' : !$('cashdate').value ? 'Choose a date.' : '';
+    $('cerr').textContent = bad; $('cerr').hidden = !bad;
+    if (bad) return;
+    const known = cash.find(e => e !== cashEdit && e.person && same(e.person, typed)), way = $('cashway').querySelectorAll('button')[1];
+    const e = { id: cashEdit ? cashEdit.id : newId(), date: $('cashdate').value, amount: way && way.getAttribute('aria-pressed') === 'true' ? -n : n, category: 'Other', note: $('cashnote').value.trim(), location: cashEdit ? cashEdit.location : here(), trip: '', kind: cashKind, person: cashKind === 'loan' ? known ? known.person : typed : '' };
+    if (e.kind === 'loan') openWho = e.person.toLowerCase(); else if (e.kind !== 'work') month = e.date.slice(0, 7);
+    $('cashdlg').close(); store(e, cashEdit);
+  };
+  $('cdel').onclick = () => { $('cashdlg').close(); remove(cashEdit); };
+  $('money').onclick = ev => {
+    const at = q => ev.target.closest(q), row = at('[data-cid]'), who = at('[data-who]'), pay = at('[data-settle]'), make = at('[data-cash]');
+    if (make) openCash(make.dataset.cash);
+    else if (row) { const e = cash.find(x => x.id === row.dataset.cid); if (e && !waiting.has(e.id)) openCash(e.kind, e); }
+    else if (who) { openWho = openWho === who.dataset.who ? '' : who.dataset.who; drawMoney(); }
+    else if (pay) {
+      const k = pay.dataset.settle, l = cash.filter(e => k ? e.kind === 'loan' && e.person.toLowerCase() === k : e.kind === 'work');
+      openCash(k ? 'loan' : 'work', null, { amount: -add(l), person: k ? l[0].person : '' });
+    }
+  };
+
+  function drawList(list, name) {
+    const q = $('q').value.trim().toLowerCase();
+    let rows = list;
+    if (q) rows = all.filter(e => inScope(e) && [e.note, e.category, e.location, e.trip || '', String(e.amount)].join(' ').toLowerCase().includes(q));
+    const at = new Map(all.map((e, i) => [e.id, i]));
+    rows = rows.slice().sort((a, b) => b.date.localeCompare(a.date) || at.get(b.id) - at.get(a.id));
+    $('listh').textContent = q ? `${rows.length} found, ${inr(sum(rows))}` : 'Expenses' + name;
+    $('clear').hidden = !scope;
+    const cut = rows.slice(0, 250), day = {};
+    rows.forEach(e => (day[e.date] = day[e.date] || []).push(e));
+    let last = '', html = '';
+    cut.forEach(e => {
+      if (e.date !== last) {
+        last = e.date;
+        const y = new Date(); y.setDate(y.getDate() - 1);
+        const nice = e.date === today() ? 'Today' : asDate(e.date).toDateString() === y.toDateString() ? 'Yesterday' : say(e.date, { weekday: 'short', day: 'numeric', month: 'short', year: q ? 'numeric' : undefined });
+        html += `<div class="day"><span>${nice}</span><span>${inr(sum(day[e.date]))}</span></div>`;
+      }
+      html += rowOf(e);
+    });
+    if (rows.length > cut.length) html += `<p class="none">Showing the latest 250. Search to narrow it down.</p>`;
+    $('list').innerHTML = html || `<p class="none">${q ? 'Nothing matches that search.' : 'No expenses here yet. Use Add expense to record the first one.'}</p>${all.length ? '' : '<button class="alt" data-import>Import from an older sheet</button>'}`;
+    fresh = '';
+  }
+
+  /* ---------- insights ---------- */
+  const housing = e => !e.trip && (e.category === 'Rent' || e.category === 'Bills');
+  const flight = e => !e.trip && e.category === 'Flights';
+  const away = d => S.trips.some(t => t.from <= d && d <= t.to);
+  const everyday = e => !held(e) && !e.trip && !housing(e) && !flight(e);
+  const apart = (a, b) => Math.round((asDate(b) - asDate(a)) / 864e5) + 1;
+  const lastDay = m => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate();
+  const first = l => l.reduce((a, e) => !a || e.date < a ? e.date : a, '');
+  const nice = d => say(d, { day: 'numeric', month: 'short', year: 'numeric' });
+  const whole = n => inr(Math.round(n));
+  const table = (head, rows, last) => `<thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${last && i === rows.length - 1 ? ' class="sum"' : ''}>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  function drawInsights(list) {
+    const mine = all.filter(inScope), now = today(), live = month === now.slice(0, 7), len = lastDay(month);
+    const upto = live ? asDate(now).getDate() : month > now ? 0 : len, prevM = shift(month, -1);
+    const start = first(mine) || now, from = start.startsWith(month) ? asDate(start).getDate() : 1;
+    const daily = list.filter(everyday), dailySum = sum(daily), spent = sum(list), ran = Math.max(1, upto - from + 1);
+
+    /* the figures from the old sheet */
+    const L = { days: Math.max(1, apart(start, now)), every: sum(mine.filter(everyday)), fly: sum(mine.filter(flight)), rent: sum(mine.filter(housing)), trips: sum(mine.filter(e => e.trip)) };
+    const paid = mine.filter(e => e.category === 'Rent').map(e => e.date).sort(), rentFrom = first(mine.filter(e => e.category === 'Rent' || held(e)));
+    const lastM = paid.length ? paid[paid.length - 1].slice(0, 7) : '', till = S.rentTill || (lastM && lastM + '-' + two(lastDay(lastM)));
+    const rentDays = rentFrom && till ? Math.max(1, apart(rentFrom, till)) : L.days, rentDay = L.rent / rentDays;
+    const dep = Math.round(mine.filter(held).reduce((n, e) => n + e.amount, 0) * 100) / 100;
+    $('since').textContent = `${L.days} days, from ${nice(start)}`;
+    $('life').innerHTML = table(['', 'Total', 'Per day'], [
+      ['Everyday', inr(L.every), whole(L.every / L.days)], ['Flights', inr(L.fly), whole(L.fly / L.days)],
+      ['Everyday and flights', inr(L.every + L.fly), whole((L.every + L.fly) / L.days)],
+      ['Rent and bills', inr(L.rent), whole(rentDay)],
+      ...(L.trips ? [['Trips', inr(L.trips), whole(L.trips / L.days)]] : []),
+      ['Overall', inr(L.every + L.fly + L.rent + L.trips), whole((L.every + L.fly + L.trips) / L.days + rentDay)]], true);
+    $('renttill').value = till || '';
+    $('lifenote').textContent = (rentFrom && till ? `Rent per day is spread over ${rentDays} days, from ${nice(rentFrom)} to ${nice(till)}. ` : '') + (dep ? `With ${inr(dep)} of deposits, the overall total is ${inr(L.every + L.fly + L.rent + L.trips + dep)}.` : '');
+
+    /* budget and forecast */
+    const fixed = spent - dailySum, guess = fixed + dailySum / ran * (len - from + 1), B = S.budgets, left = len - upto + 1;
+    let h = live ? `<p class="big">${whole(guess)}</p><p>expected by ${say(month + '-' + two(len), { day: 'numeric', month: 'long' })}, if everyday spending stays at ${whole(dailySum / ran)} a day.</p>` : `<p class="big">${inr(spent)}</p><p>spent in ${say(month, { month: 'long' })}.</p>`;
+    const lines = [['Total', B.total, spent], ...S.categories.filter(c => B[c]).map(c => [c, B[c], sum(list.filter(e => e.category === c))])].filter(x => x[1]);
+    lines.forEach(([n, cap, v]) => {
+      const over = v > cap;
+      h += `<div style="margin-top:14px;--c:${over ? 'var(--bad)' : 'var(--home)'}"><div class="top"><b>${esc(n)}</b><span>${inr(v)} of ${inr(cap)}</span></div><div class="meter"><i data-w="${Math.max(0, Math.min(100, v / cap * 100))}"></i></div><small class="f">${over ? 'Over by ' + inr(Math.round((v - cap) * 100) / 100) : live ? `${inr(Math.round((cap - v) * 100) / 100)} left, ${whole((cap - v) / left)} a day for ${left} ${left === 1 ? 'day' : 'days'}` : 'Within budget'}</small></div>`;
+    });
+    $('budget').innerHTML = h; grow($('budget'), 'width');
+    $('setbudget').textContent = lines.length ? 'Change budget' : 'Set budget';
+
+    /* like for like: the same days of the month before */
+    const old = mine.filter(e => e.date.startsWith(prevM) && (!live || +e.date.slice(8) <= upto)), pn = say(prevM, { month: 'short' });
+    const span = live ? `1 to ${Math.min(upto, lastDay(prevM))} ${pn}` : pn;
+    const cat = (l, c) => sum(l.filter(e => e.category === c));
+    const moves = [...new Set([...list, ...old].filter(e => !held(e)).map(e => e.category))].map(c => [c, cat(list, c), cat(old, c)]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2]));
+    const signed = n => n === 0 ? 'no change' : (n > 0 ? '+' : '\u2212') + inr(Math.round(Math.abs(n) * 100) / 100);
+    $('vs').textContent = `${say(month, { month: 'long' })}${live ? ' so far' : ''}, compared with ${span}.`;
+    $('moves').innerHTML = table(['Category', 'Spent', 'Change'], moves.map(([c, a, b]) => [c, inr(a), signed(a - b)]));
+
+    /* day by day */
+    const perDay = {};
+    daily.forEach(e => { const d = +e.date.slice(8); perDay[d] = (perDay[d] || 0) + e.amount; });
+    const sorted = Object.values(perDay).sort((a, b) => a - b), at = q => sorted[Math.floor(sorted.length * q)] || 0;
+    const lead = (asDate(month + '-01').getDay() + 6) % 7;
+    if (!calPick.startsWith(month)) calPick = '';
+    $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<i></i>'.repeat(lead) + Array.from({ length: len }, (_, i) => {
+      const d = i + 1, v = perDay[d], id = month + '-' + two(d);
+      return `<button data-d="${id}" aria-pressed="${calPick === id}" class="${!v ? '' : v >= at(.8) ? 'h3' : v >= at(.4) ? 'h2' : 'h1'}"${d > upto ? ' disabled' : ''}>${d}<b>${v ? short(v) : d > upto ? '' : '0'}</b></button>`;
+    }).join('');
+    const picked = daily.filter(e => e.date === calPick);
+    $('calday').textContent = calPick ? `${say(calPick, { weekday: 'long', day: 'numeric', month: 'long' })}: ${picked.length ? inr(sum(picked)) + ' on ' + picked.map(e => `${e.note || e.category} ${inr(e.amount)}`).join(', ') : 'no everyday spending'}` : 'Tap a day to see what you bought. Darker means more everyday spending.';
+
+    /* weekdays, habits, biggest */
+    const hist = mine.filter(everyday), seen = Array(7).fill(0), got = Array(7).fill(0);
+    for (let i = 0, d = asDate(start); i < L.days; i++, d.setDate(d.getDate() + 1)) if (!away(d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()))) seen[(d.getDay() + 6) % 7]++;
+    hist.forEach(e => { got[(asDate(e.date).getDay() + 6) % 7] += e.amount; });
+    const avg = got.map((g, i) => seen[i] ? g / seen[i] : 0), top = Math.max(1, ...avg);
+    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    $('week').style.setProperty('--bars', 'var(--home)');
+    $('week').innerHTML = avg.map((v, i) => `<div><b>${names[i]}</b><span>${whole(v)}</span><p><i data-w="${v / top * 100}"></i></p></div>`).join('');
+    grow($('week'), 'width');
+    const items = {};
+    hist.filter(e => e.amount > 0).forEach(e => { const k = (e.note || e.category).trim().toLowerCase(); (items[k] = items[k] || []).push(e); });
+    $('often').innerHTML = table(['Item', 'Times', 'Average', 'Total'], Object.entries(items).map(([k, v]) => [k, v.length, sum(v)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8).map(([k, n, v]) => [k, n, whole(v / n), inr(v)]));
+    $('bigs').innerHTML = table(['Item', 'Date', 'Amount'], hist.slice().sort((a, b) => b.amount - a.amount).slice(0, 5).map(e => [e.note || e.category, nice(e.date), inr(e.amount)]));
+
+    /* locations */
+    const places = Object.entries(byPlace(all)).map(([p, v]) => { const l = v.filter(everyday), n = new Set(l.map(e => e.date)).size; return [p, n, n ? whole(sum(l) / n) : inr(0), inr(sum(v))]; });
+    $('placecmp').hidden = places.length < 2 || !!scope;
+    $('placetbl').innerHTML = table(['Location', 'Days with spending', 'Everyday per day', 'Total'], places);
+
+    /* sentences */
+    const facts = [], main = moves.filter(([c]) => list.some(e => e.category === c && everyday(e))).sort((a, b) => b[1] - a[1])[0];
+    if (main && dailySum) facts.push(`${main[0]} is your biggest everyday cost: ${inr(main[1])}, or ${Math.round(main[1] / dailySum * 100)}% of everyday spending.`);
+    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights'].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+    if (rise) facts.push(`${rise[0]} is up ${inr(Math.round((rise[1] - rise[2]) * 100) / 100)} on ${span}.`);
+    const wkend = (got[5] + got[6]) / Math.max(1, seen[5] + seen[6]), wkday = got.slice(0, 5).reduce((a, b) => a + b, 0) / Math.max(1, seen.slice(0, 5).reduce((a, b) => a + b, 0));
+    if (L.days >= 14 && wkday && wkend) facts.push(`Since you started, a weekend day costs ${whole(wkend)} on average and a weekday ${whole(wkday)}.`);
+    const peak = Object.entries(perDay).sort((a, b) => b[1] - a[1])[0];
+    if (peak) facts.push(`Your most expensive day was ${say(month + '-' + two(peak[0]), { day: 'numeric', month: 'long' })}, at ${inr(Math.round(peak[1] * 100) / 100)}.`);
+    const free = Array.from({ length: Math.max(0, upto - from + 1) }, (_, i) => from + i).filter(d => !perDay[d] && !away(month + '-' + two(d))).length;
+    const gone = list.filter(e => e.trip && !held(e));
+    if (gone.length) facts.push(`Trips took ${inr(sum(gone))}, or ${Math.round(sum(gone) / spent * 100)}% of the month.`);
+    if (list.length && upto) facts.push(free > 0 ? `You had ${free} ${free === 1 ? 'day' : 'days'} with no everyday spending.` : 'You spent something every day.');
+    $('facts').innerHTML = facts.map(f => `<li>${esc(f)}</li>`).join('') || '<li>Nothing recorded for this month yet.</li>';
+
+    drawPace(daily, mine.filter(e => e.date.startsWith(prevM)).filter(everyday), len, upto, prevM);
+  }
+
+  function drawPace(cur, old, len, upto, prevM) {
+    const svg = $('pace'), W = svg.clientWidth, H = 210, bottom = H - 24, n = Math.max(len, lastDay(prevM));
+    if (!W) return;
+    const run = (l, d) => Array.from({ length: d }, (_, i) => sum(l.filter(e => +e.date.slice(8) <= i + 1)));
+    const a = run(cur, upto), b = old.length ? run(old, lastDay(prevM)) : [], max = Math.max(1, ...a, ...b);
+    const x = i => 4 + i / (n - 1) * (W - 8), y = v => bottom - v / max * (bottom - 26);
+    const line = l => l.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+    const mn = m => say(m, { month: 'short' }), last = a.length - 1;
+    const mark = (l, i, c) => l.length ? `<circle cx="${x(i)}" cy="${y(l[i])}" r="5" fill="${c}" stroke="var(--bg)" stroke-width="2"/>` : '';
+    const tag = (l, i, t, cls) => l.length ? `<text class="${cls}" x="${Math.min(W - 4, Math.max(90, x(i)))}" y="${y(l[i]) - 10}" text-anchor="end">${t} ${short(l[i])}</text>` : '';
+    const close = b.length && a.length && Math.abs(y(a[last]) - y(b[b.length - 1])) < 18 && x(last) > W - 110;
+    svg.innerHTML = `<path d="M0 ${bottom}H${W}" stroke="var(--line)"/><text x="4" y="${H - 6}">1</text><text x="${W / 2}" y="${H - 6}" text-anchor="middle">${Math.round(n / 2)}</text><text x="${W - 4}" y="${H - 6}" text-anchor="end">${n}</text>`
+      + `<path d="${line(b)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linejoin="round"/><path d="${line(a)}" fill="none" stroke="var(--home)" stroke-width="2" stroke-linejoin="round"/>`
+      + mark(b, b.length - 1, 'var(--soft)') + mark(a, last, 'var(--home)') + (close ? '' : tag(b, b.length - 1, mn(prevM), '')) + tag(a, last, mn(month), 'now')
+      + `<path id="hair" stroke="var(--soft)" d=""/>`;
+    svg.onpointermove = ev => {
+      const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left - 4) / (W - 8) * (n - 1)))), t = $('tip');
+      $('hair').setAttribute('d', `M${x(i)} 0V${bottom}`);
+      t.textContent = [`Day ${i + 1}`, a[i] === undefined ? '' : `${inr(a[i])} in ${mn(month)}`, b[i] === undefined ? '' : `${inr(b[i])} in ${mn(prevM)}`].filter(Boolean).join('\n');
+      t.hidden = false;
+      t.style.left = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8, r.left + x(i) + 12)) + 'px'; t.style.top = r.top + 8 + 'px';
+    };
+    svg.onpointerleave = () => { $('tip').hidden = true; $('hair').setAttribute('d', ''); };
+  }
+
+  let run = 0;
+  function count(to) {
+    const from = shown, start = performance.now(), me = ++run;
+    shown = to;
+    if (calm.matches || from === to || document.hidden) { $('total').textContent = inr(to); return; }
+    const step = now => {
+      if (me !== run) return;
+      const p = Math.min(1, (now - start) / 700), k = 1 - (1 - p) * (1 - p) * (1 - p);
+      $('total').textContent = p < 1 ? inr(Math.round(from + (to - from) * k)) : inr(to);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  let timer;
+  function toast(text, label, act, stay) {
+    const t = $('toast');
+    clearTimeout(timer);
+    if (t.matches(':popover-open')) t.hidePopover();
+    t.innerHTML = `<span>${esc(text)}</span><button>${esc(label || 'OK')}</button>`;
+    t.querySelector('button').onclick = () => { t.hidePopover(); if (act) act(); };
+    t.showPopover();
+    if (!stay) timer = setTimeout(() => t.matches(':popover-open') && t.hidePopover(), 6000);
+  }
+  const why = e => (e && e.message || 'No connection').replace(/^(Error|Exception): /, '');
+
+  /* ---------- saving: the screen changes at once, the sheet follows ---------- */
+  const put = e => { const l = e.kind ? cash : all, i = l.findIndex(x => x.id === e.id); if (i < 0) l.push(e); else l[i] = e; };
+  const drop = ids => { all = all.filter(e => !ids.includes(e.id)); cash = cash.filter(e => !ids.includes(e.id)); };
+  const listed = e => all.includes(e) || cash.includes(e);
+  const newId = () => 'e-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+  async function store(e, old) {
+    put(e); waiting.add(e.id); draw();
+    try {
+      const saved = await server('saveExpense', e);
+      waiting.delete(e.id);
+      if (listed(e)) put(saved);
+      draw();
+      return true;
+    } catch (err) {
+      waiting.delete(e.id);
+      if (listed(e)) { if (old) put(old); else drop([e.id]); }
+      draw();
+      toast('Not saved: ' + why(err), 'Try again', () => store(e, old), true);
+    }
+  }
+  async function remove(e) {
+    drop([e.id]); draw();
+    try {
+      await server('deleteExpenses', [e.id]);
+      toast('Deleted ' + inr(Math.abs(e.amount)), 'Undo', () => store(e));
+    } catch (err) { put(e); draw(); toast('Not deleted: ' + why(err), 'Try again', () => remove(e), true); }
+  }
+  async function setup(patch, again) {
+    const old = S;
+    S = { ...S, ...patch }; draw(); drawSettings();
+    try { const s = await server('saveSettings', patch); S = { ...S, ...Object.fromEntries(Object.keys(patch).map(k => [k, s[k]])) }; draw(); drawSettings(); return true; }
+    catch (err) { S = old; draw(); drawSettings(); toast('Not saved: ' + why(err), 'Try again', again || (() => setup(patch)), true); }
+  }
+
+  /* ---------- the expense form ---------- */
+  const options = (list, on) => [...new Set(on ? [...list, on] : list)].map(v => `<option${v === on ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  function openForm(e, from) {
+    editing = e || null;
+    const c = e ? e.category : '';
+    $('formh').textContent = e ? 'Edit expense' : 'Add expense';
+    $('amount').value = e ? Math.abs(e.amount) : ''; setSign(!!e && e.amount < 0);
+    $('note').value = e ? e.note : '';
+    $('date').value = e ? e.date : today();
+    $('date').dataset.auto = e ? '' : '1';
+    $('loc').innerHTML = options(S.locations, e ? e.location : here());
+    const pick = e ? e.trip || '' : from ? from.trip : (onTrip() || {}).name || '';
+    $('trip').innerHTML = '<option value="">Not part of a trip</option>' + S.trips.slice().sort((a, b) => b.from.localeCompare(a.from)).map(t => `<option value="${esc(t.name)}"${t.name === pick ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+    $('tripbox').hidden = !S.trips.length;
+    if (!e && from) { setTrip(); if (from.date) { $('date').value = from.date; $('date').dataset.auto = ''; } if (from.location) $('loc').value = from.location; }
+    tripNote();
+    $('loclabel').textContent = e ? 'Spent in' : 'Saving to';
+    $('catchips').innerHTML = [...new Set(c ? [...S.categories, c] : S.categories)].map((v, i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(v)}"${v === c ? ' checked' : ''}><span>${esc(v)}</span></label>`).join('');
+    $('notes').innerHTML = [...new Set(all.slice(-300).reverse().map(x => x.note).filter(Boolean))].slice(0, 40).map(n => `<option value="${esc(n)}">`).join('');
+    const often = {};
+    all.slice(-400).forEach(x => { const k = x.note.toLowerCase(); if (k && k.length < 22) often[k] = (often[k] || 0) + 1; });
+    $('quick').innerHTML = e ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(k)}">${esc(k)}</button>`).join('');
+    $('quick').hidden = !$('quick').innerHTML;
+    chosen = !!e;
+    $('ferr').hidden = true;
+    $('more').hidden = !!e; $('del').hidden = !e;
+    if (!$('form').open) $('form').showModal();
+    $('amount').focus();
+  }
+  /* An expense added after a trip starts out on the trip's last day, so it lands in the right month. */
+  function setTrip() {
+    const t = S.trips.find(x => x.name === $('trip').value), late = t && t.to < today();
+    $('date').value = late ? t.to : today(); $('date').dataset.auto = late ? '' : '1';
+    $('loc').innerHTML = options(S.locations, t && t.place || here());
+  }
+  function tripNote() {
+    const t = $('trip').value, d = $('date').value;
+    $('tripnote').hidden = !t || !d;
+    if (t && d) $('tripnote').textContent = `Counts in ${t} and in ${say(d, { month: 'long', year: 'numeric' })}.`;
+  }
+  $('trip').onchange = () => { if (!editing) setTrip(); tripNote(); };
+  const setSign = on => { $('sign').setAttribute('aria-pressed', on); $('rupee').textContent = on ? '\u2212₹' : '₹'; };
+  $('sign').onclick = () => { setSign($('sign').getAttribute('aria-pressed') !== 'true'); $('amount').focus(); };
+  $('amount').oninput = () => { if (/^\s*[-\u2212]/.test($('amount').value)) { $('amount').value = $('amount').value.replace(/[-\u2212\s]/g, ''); setSign(true); } };
+  let chosen = false;
+  const pickedCat = () => (document.querySelector('[name=cat]:checked') || {}).value;
+  function submit(again) {
+    const amount = Number($('amount').value.replace(/[₹,\s]/g, ''));
+    const bad = !(amount > 0) ? 'Enter an amount above zero.' : !pickedCat() ? 'Choose a category.' : !$('date').value ? 'Choose a date.' : '';
+    $('ferr').textContent = bad; $('ferr').hidden = !bad;
+    if (bad) {
+      const el = amount > 0 ? $('ferr') : $('amtbox');
+      el.classList.remove('shake'); el.getBoundingClientRect(); el.classList.add('shake');
+      if (!(amount > 0)) $('amount').focus();
+      return;
+    }
+    const e = {
+      id: editing ? editing.id : newId(),
+      date: $('date').dataset.auto ? today() : $('date').value, amount: Math.round(amount * 100) / 100 * ($('sign').getAttribute('aria-pressed') === 'true' ? -1 : 1), category: pickedCat(), note: $('note').value.trim(),
+      location: $('loc').value, trip: $('trip').value, kind: '', person: ''
+    };
+    const old = editing;
+    month = e.date.slice(0, 7); fresh = e.id;
+    if (scope && !inScope(e)) scope = '';
+    $('q').value = '';
+    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); store(e, old); }
+  }
+  $('f').onsubmit = ev => { ev.preventDefault(); submit(false); };
+  $('more').onclick = () => submit(true);
+  $('date').oninput = () => { $('date').dataset.auto = ''; tripNote(); };
+  $('del').onclick = () => { const e = editing; $('form').close(); remove(e); };
+  /* Suggests a category from what you used for the same words before, then from the word list. */
+  function suggest() {
+    if (chosen) return;
+    const v = $('note').value.trim().toLowerCase();
+    const past = v && all.filter(e => e.note.toLowerCase() === v).pop();
+    const rule = v && rules.find(r => new RegExp(r[1], 'i').test(v));
+    const want = past ? past.category : rule ? rule[0] : '';
+    document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === want; });
+  }
+  $('note').oninput = suggest;
+  $('catchips').onchange = () => { chosen = true; };
+  $('quick').onclick = ev => {
+    const b = ev.target.closest('[data-n]');
+    if (!b) return;
+    $('note').value = b.dataset.n; chosen = false; suggest();
+    if (!$('amount').value) $('amount').focus();
+  };
+
+  /* ---------- current location ---------- */
+  function drawPlaces() {
+    const t = onTrip();
+    $('wheretext').textContent = t && t.place ? `You are on ${t.name}, so this changes the trip's location. After ${say(t.to, { day: 'numeric', month: 'long' })} it goes back to ${S.current}.` : 'New expenses are saved to this place until you change it.';
+    $('placebtns').innerHTML = S.locations.map(p => `<button class="place" data-p="${esc(p)}" aria-pressed="${p === here()}" style="--c:${color(p)}"><span class="dot"></span>${esc(p)}<small>${p === here() ? 'Now' : ''}</small></button>`).join('');
+  }
+  async function go(p, usual) {
+    $('wheredlg').close();
+    const t = !usual && onTrip(), trip = t && t.place ? t : null;
+    if (p === (trip ? trip.place : S.current) && S.locations.includes(p)) return;
+    const patch = trip ? { trips: S.trips.map(x => x.id === trip.id ? { ...x, place: p } : x) } : { current: p };
+    if (!S.locations.includes(p)) patch.locations = [...S.locations, p];
+    if (await setup(patch)) toast('New expenses now go to ' + here());
+  }
+  $('where').onclick = () => { drawPlaces(); $('placename').value = ''; $('wheredlg').showModal(); };
+  $('placebtns').onclick = ev => { const b = ev.target.closest('[data-p]'); if (b) go(b.dataset.p); };
+  $('newplace').onsubmit = ev => {
+    ev.preventDefault();
+    const v = $('placename').value.trim();
+    if (v) go(S.locations.find(p => p.toLowerCase() === v.toLowerCase()) || v);
+  };
+
+  /* ---------- settings and import ---------- */
+  function drawSettings() {
+    $('current').innerHTML = options(S.locations, S.current);
+    ['locations', 'categories'].forEach(k => {
+      $('t-' + k).innerHTML = S[k].map((v, i) => {
+        const keep = k === 'locations' ? v === S.current : S[k].length < 2;
+        return `<span${keep ? ' style="padding-right:16px;min-height:44px"' : ''}>${esc(v)}${keep ? '' : `<button data-k="${k}" data-i="${i}" aria-label="Remove ${esc(v)}"><svg class="i"><use href="#x"/></svg></button>`}</span>`;
+      }).join('');
+    });
+  }
+  $('gear').onclick = () => { drawSettings(); $('settings').showModal(); };
+  $('current').onchange = () => go($('current').value, true);
+  $('setbudget').onclick = () => {
+    $('budfields').innerHTML = ['total', ...S.categories.filter(c => c !== 'Deposit')].map((c, i) => `<label class="f">${i ? esc(c) : 'Whole month'}<input id="bud${i}" data-c="${esc(c)}" inputmode="decimal" autocomplete="off" placeholder="No limit" value="${S.budgets[c] || ''}"></label>`).join('');
+    $('budgetdlg').showModal();
+  };
+  $('budform').onsubmit = ev => {
+    ev.preventDefault();
+    const budgets = {};
+    $('budfields').querySelectorAll('input').forEach(i => { const n = Number(i.value.replace(/[₹,\s]/g, '')); if (n > 0) budgets[i.dataset.c] = n; });
+    $('budgetdlg').close(); setup({ budgets });
+  };
+  $('renttill').onchange = () => setup({ rentTill: $('renttill').value });
+  $('cal').onclick = ev => { const b = ev.target.closest('[data-d]'); if (b) { calPick = calPick === b.dataset.d ? '' : b.dataset.d; draw(); } };
+  /* ---------- trips ---------- */
+  let tripEdit = null;
+  function editTrip(t) {
+    tripEdit = t || null;
+    $('triph').textContent = t ? 'Edit trip' : 'New trip';
+    $('tname').value = t ? t.name : ''; $('tfrom').value = t ? t.from : today(); $('tto').value = t ? t.to : ''; $('tplace').value = t ? t.place : '';
+    $('tplaces').innerHTML = S.locations.map(p => `<option value="${esc(p)}">`).join('');
+    $('terr').hidden = true; $('tdel').hidden = !t; $('tdel').textContent = 'Delete trip';
+    $('tripdlg').showModal();
+  }
+  $('newtrip').onclick = () => editTrip();
+  $('tripform').onsubmit = async ev => {
+    ev.preventDefault();
+    const name = $('tname').value.trim(), from = $('tfrom').value, to = $('tto').value, typed = $('tplace').value.trim();
+    const bad = !name ? 'Give the trip a name.' : S.trips.some(t => t !== tripEdit && same(t.name, name)) ? 'You already have a trip with this name.' : !from || !to ? 'Choose the first and last day.' : to < from ? 'The last day is before the first day.' : '';
+    $('terr').textContent = bad; $('terr').hidden = !bad;
+    if (bad) return;
+    const place = typed && (S.locations.find(p => same(p, typed)) || typed), was = tripEdit;
+    const t = { id: was ? was.id : 't-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, from, to, place };
+    const patch = { trips: was ? S.trips.map(x => x.id === was.id ? t : x) : [...S.trips, t] };
+    if (place && !S.locations.includes(place)) patch.locations = [...S.locations, place];
+    openTrip = t.id; $('tripdlg').close();
+    saveTrips(patch, was && was.name !== name ? [was.name, name] : null, '');
+  };
+  $('tdel').onclick = () => {
+    if ($('tdel').textContent === 'Delete trip') { $('tdel').textContent = 'Delete it, but keep its expenses'; return; }
+    $('tripdlg').close();
+    saveTrips({ trips: S.trips.filter(x => x.id !== tripEdit.id) }, [tripEdit.name, ''], 'Trip deleted. Its expenses are still there.');
+  };
+  /* The sheet moves the expenses itself, so here they only need to look the same. */
+  async function saveTrips(patch, move, done) {
+    const before = all;
+    if (move) all = all.map(e => e.trip === move[0] ? { ...e, trip: move[1] } : e);
+    if (await setup(patch, () => saveTrips(patch, move, done))) { if (done) toast(done); } else { all = before; draw(); }
+  }
+  $('triplist').onclick = ev => {
+    const card = ev.target.closest('.trip'), t = card && S.trips.find(x => x.id === card.querySelector('[data-trip]').dataset.trip);
+    if (!t) return;
+    const r = ev.target.closest('[data-id]');
+    if (ev.target.closest('[data-trip]')) { openTrip = openTrip === t.id ? '' : t.id; drawTrips(); }
+    else if (ev.target.closest('[data-tadd]')) openForm(null, { trip: t.name });
+    else if (ev.target.closest('[data-tedit]')) editTrip(t);
+    else if (r && !waiting.has(r.dataset.id)) openForm(all.find(e => e.id === r.dataset.id));
+  };
+  $('tripnow').onclick = () => { openTrip = onTrip().id; $('tab-trips').click(); };
+
+  ['overview', 'insights', 'trips', 'money'].forEach(v => {
+    $('tab-' + v).onclick = () => {
+      view = v;
+      ['overview', 'insights', 'trips', 'money'].forEach(k => { $(k).hidden = k !== v; $('tab-' + k).setAttribute('aria-pressed', k === v); });
+      draw();
+    };
+  });
+  let lastW = 0;
+  const wide = new ResizeObserver(() => { const w = document.querySelector('main').clientWidth; if (w === lastW) return; lastW = w; if (view === 'insights') drawInsights(all.filter(e => e.date.startsWith(month) && inScope(e))); });
+  wide.observe(document.querySelector('main'));
+  $('settings').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-k]');
+    if (b && scope && b.dataset.k === 'locations') scope = '';
+    if (b) setup({ [b.dataset.k]: S[b.dataset.k].filter((_, i) => i !== +b.dataset.i) });
+  });
+  document.querySelectorAll('[data-add]').forEach(f => f.onsubmit = ev => {
+    ev.preventDefault();
+    const k = f.dataset.add, i = f.querySelector('input'), v = i.value.trim();
+    i.value = '';
+    if (v && !S[k].some(x => x.toLowerCase() === v.toLowerCase())) setup({ [k]: [...S[k], v] });
+  });
+
+  const impErr = t => { $('imperr').textContent = t || ''; $('imperr').hidden = !t; };
+  async function busy(btn, text, fn) {
+    const was = btn.textContent;
+    btn.disabled = true; btn.textContent = text; impErr();
+    try { await fn(); } catch (err) { impErr(why(err)); }
+    btn.disabled = false; btn.textContent = was;
+  }
+  const openImport = () => { $('settings').close(); $('impmap').hidden = true; impErr(); $('importdlg').showModal(); };
+  $('openimport').onclick = openImport;
+
+  /* ---------- setting up a phone ---------- */
+  let phone = '';
+  async function showPhone(renew) {
+    $('qr').innerHTML = ''; $('copylink').disabled = $('newkey').disabled = true; $('newkey').textContent = 'Make a new code';
+    $('phonetext').textContent = 'Getting your code';
+    try {
+      const p = await server('phoneLink', renew);
+      phone = p.link; $('qr').innerHTML = p.svg; $('copylink').disabled = $('newkey').disabled = false;
+      $('phonetext').textContent = 'Scan this with your phone camera and open it in Chrome.';
+    } catch (err) { $('phonetext').textContent = why(err); }
+  }
+  $('openphone').onclick = () => { $('settings').close(); $('phonedlg').showModal(); showPhone(false); };
+  $('copylink').onclick = async () => {
+    try { await navigator.clipboard.writeText(phone); $('phonetext').textContent = 'Link copied.'; }
+    catch (err) { $('phonetext').innerHTML = `Copy this link: <input readonly aria-label="Phone link" value="${esc(phone)}">`; $('phonetext').querySelector('input').select(); }
+  };
+  $('newkey').onclick = () => {
+    if ($('newkey').textContent !== 'Stop the old code and make a new one') { $('newkey').textContent = 'Stop the old code and make a new one'; return; }
+    showPhone(true);
+  };
+  $('impfind').onsubmit = ev => {
+    ev.preventDefault();
+    busy(ev.target.querySelector('button'), 'Reading', async () => {
+      const found = await server('importPreview', $('impurl').value.trim());
+      if (!found.length) throw new Error('No table with dates and amounts was found in that sheet.');
+      $('tables').innerHTML = found.map((t, i) => `<label class="tick"><input type="checkbox" id="tab${i}" value="${esc(t.key)}" checked><span><b>${esc(t.name)}</b><small>${t.count} expenses in ${esc(t.tab)}${t.skipped ? `, ${t.skipped} without an amount or date left out` : ''}</small></span><strong>${inr(t.total)}</strong></label>`).join('');
+      $('impplace').innerHTML = options(S.locations, S.current);
+      $('impmap').hidden = false;
+    });
+  };
+  $('impmap').onsubmit = ev => {
+    ev.preventDefault();
+    busy(ev.target.querySelector('.go'), 'Importing', async () => {
+      const keys = [...document.querySelectorAll('#tables input:checked')].map(i => i.value);
+      if (!keys.length) throw new Error('Tick at least one table.');
+      const r = await server('importRows', { url: $('impurl').value.trim(), keys, place: $('impplace').value });
+      use(r.data); $('importdlg').close();
+      const bits = [`Imported ${r.added.length}`];
+      if (r.already) bits.push(`${r.already} were already here`);
+      if (r.skipped) bits.push(`${r.skipped} rows had no amount or date`);
+      toast(bits.join('. '), r.added.length ? 'Undo' : 'OK', r.added.length ? async () => {
+        try { await server('deleteExpenses', r.added); drop(r.added); draw(); } catch (err) { toast('Not undone: ' + why(err), 'OK', null, true); }
+      } : null, true);
+    });
+  };
+
+  /* ---------- everything else ---------- */
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('mousedown', ev => { if (ev.target === d) d.close(); }));
+  $('add').onclick = () => openForm();
+  $('prev').onclick = () => { month = shift(month, -1); draw(); };
+  $('next').onclick = () => { month = shift(month, 1); draw(); };
+  $('two').onclick = ev => { const b = ev.target.closest('[data-scope]'); if (b) { scope = scope === b.dataset.scope ? '' : b.dataset.scope; draw(); } };
+  $('clear').onclick = () => { scope = ''; draw(); };
+  $('cols').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b) { month = b.dataset.m; $('tip').hidden = true; draw(); } };
+  $('q').oninput = draw;
+  $('list').onclick = ev => { if (ev.target.closest('[data-import]')) return openImport(); const b = ev.target.closest('[data-id]'), e = b && all.find(x => x.id === b.dataset.id); if (e && !waiting.has(e.id)) openForm(e); };
+  document.addEventListener('keydown', ev => {
+    if (ev.key.toLowerCase() === 'n' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !document.querySelector('dialog[open]') && !/INPUT|SELECT/.test(ev.target.tagName) && !document.body.classList.contains('loading')) { ev.preventDefault(); openForm(); }
+  });
+  const tip = ev => {
+    const b = ev.pointerType !== 'touch' && ev.target.closest('[data-tip]'), t = $('tip');
+    t.hidden = !b;
+    if (b) { t.textContent = b.dataset.tip; const r = b.getBoundingClientRect(); t.style.left = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - t.offsetWidth / 2)) + 'px'; t.style.top = Math.max(8, r.top - t.offsetHeight - 8) + 'px'; }
+  };
+  $('cols').onpointermove = tip; $('cols').onpointerleave = () => { $('tip').hidden = true; };
+
+  $('w1').setAttribute('d', wave(172, 12)); $('w2').setAttribute('d', wave(187, 10));
+  $('cables').innerHTML = [563, 763].map(c => [30, 50, 70, 90].map((g, i) => `<path d="M${c} ${36 + i * 9}L${c - g} 142M${c} ${36 + i * 9}L${c + g} 142"/>`).join('')).join('');
+
+  function use(d) { S = { trips: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
+  async function boot() {
+    try { use(await server('load')); document.body.classList.remove('loading'); $('add').disabled = false; }
+    catch (err) { $('delta').textContent = 'Your expenses did not load.'; toast(why(err), 'Try again', boot, true); }
+  }
+  /* Picks up changes made on another device when you come back to the page. */
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || Date.now() - loadedAt < 60000 || waiting.size || document.querySelector('dialog[open]')) return;
+    try { const d = await server('load'); if (!waiting.size && !document.querySelector('dialog[open]')) use(d); } catch (err) { loadedAt = 0; }
+  });
+  /* The phone app shows its saved copy first, then hands over the newest data here. */
+  window.freshData = d => {
+    if (waiting.size || document.querySelector('dialog[open]') || document.body.classList.contains('loading')) return false;
+    use(d); return true;
+  };
+  $('add').disabled = true;
+  boot();
+}
+</script>
+</body>
+</html>

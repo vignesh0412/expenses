@@ -1,0 +1,28 @@
+{
+ "id": "./",
+ "name": "Expenses",
+ "short_name": "Expenses",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1553b8",
+ "theme_color": "#1553b8",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
