@@ -13,7 +13,8 @@ var DEFAULTS = {
   categories: ['Food', 'Commute', 'Groceries', 'Rent', 'Bills', 'Flights', 'Shopping', 'Personal care', 'Health', 'Fun', 'Gifts', 'Deposit', 'Other'],
   budgets: {},
   rentTill: '',
-  trips: []
+  trips: [],
+  start: {}
 };
 
 /**
@@ -140,6 +141,12 @@ function saveSettings_(patch) {
     var all = readSettings_();
     Object.keys(DEFAULTS).forEach(function (k) {
       if (patch[k] === undefined) return;
+      if (k === 'start') {
+        /* The money already there at the start of a month: {from: first day of the month, amount}. */
+        var s = patch.start || {}, sum = Math.round(Number(s.amount) * 100) / 100;
+        all.start = /^\d{4}-\d{2}-01$/.test(s.from) && isFinite(sum) && Math.abs(sum) <= 1e10 ? { from: s.from, amount: sum } : {};
+        return;
+      }
       if (k === 'trips') { var was = all.trips; all.trips = trips_(patch.trips); moveTrips_(was, all.trips); return; }
       if (Array.isArray(DEFAULTS[k])) {
         var seen = {};
