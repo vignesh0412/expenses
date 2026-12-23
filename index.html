@@ -550,14 +550,20 @@ header{padding-top:env(safe-area-inset-top)}
   addEventListener('online', renew); addEventListener('offline', status);
   status();
 
-  /* A new version is picked up on opening, and on coming back after half an hour away. */
+  /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  let left = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { left = Date.now(); return; }
-    if (left && Date.now() - left > 18e5 && navigator.onLine && !document.querySelector('dialog[open], .wait')) location.reload();
-    else renew();
-  });
+  const VERSION = 'a25d663ac22a';
+  async function update() {
+    if (!navigator.onLine) return;
+    try {
+      const r = await fetch('version.txt', { cache: 'no-cache' }), now = r.ok ? (await r.text()).trim() : '';
+      if (!now || now === VERSION || document.hidden || document.querySelector('dialog[open], .wait') || at('q').value) return;
+      if (sessionStorage.getItem('expenses-tried') === now) return;
+      sessionStorage.setItem('expenses-tried', now);
+      location.reload();
+    } catch (err) { /* checked again next time */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { renew(); update(); } });
 }
 </script>
 <script>
