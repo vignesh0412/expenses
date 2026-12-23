@@ -342,6 +342,18 @@ header{padding-top:env(safe-area-inset-top)}
   </form>
 </dialog>
 
+<dialog id="startdlg" aria-labelledby="starth">
+  <form class="in" id="startform" novalidate>
+    <div class="top"><h2 id="starth">Your balance</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <p>How much is in the account you spend from, right now? Leave out your savings account.</p>
+    <label class="amt"><span>₹</span><input id="startamt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Balance in rupees"></label>
+    <p class="f">First add anything you haven't entered yet. The app works out what you had before, and carries the balance over every month.</p>
+    <p class="err" id="serr" role="alert" hidden></p>
+    <button class="go">Save balance</button>
+    <button type="button" class="del" id="startoff" hidden>Stop tracking my balance</button>
+  </form>
+</dialog>
+
 <dialog id="tripdlg" aria-labelledby="triph">
   <form class="in" id="tripform" novalidate>
     <div class="top"><h2 id="triph">New trip</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
@@ -409,7 +421,7 @@ header{padding-top:env(safe-area-inset-top)}
 <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
 <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 <symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-<symbol id="pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
 <symbol id="cog" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
 </defs></svg>
 
@@ -552,7 +564,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = 'a25d663ac22a';
+  const VERSION = '29cdb427e7c1';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -586,7 +598,7 @@ header{padding-top:env(safe-area-inset-top)}
   const server = window.demoServer || ((name, arg) => new Promise((ok, no) =>
     google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
 
-  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [] };
+  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [], start: {} };
   let rules = [], all = [], cash = [], openWho = '', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
   const waiting = new Set();
   /* A trip is on between its dates. Its location then stands in for the usual one. */
@@ -669,9 +681,9 @@ header{padding-top:env(safe-area-inset-top)}
     const went = mine.filter(e => e.trip && !held(e));
     $('tripshare').hidden = !went.length;
     $('tripshare').textContent = `${inr(sum(went))} of this month was for ${[...new Set(went.map(e => e.trip))].join(' and ')}.`;
-    const pot = purse();
-    $('leftnote').hidden = !pot.income;
-    $('leftnote').textContent = pot.left < 0 ? `You are ${inr(-pot.left)} over this month's income.` : `${inr(pot.left)} is left of this month's income.`;
+    const pot = purse(month);
+    $('leftnote').hidden = !pot.income && !pot.known;
+    $('leftnote').textContent = pot.known ? leftText(pot) : pot.left < 0 ? 'More went out than came in this month. Set your balance in Money to include what you already had.' : `${inr(pot.left)} is left of this month's income.`;
     const on = onTrip();
     $('tripnow').hidden = !on || view === 'trips';
     if (on) $('tripnow').innerHTML = `<span><b>${esc(on.name)}</b>On until ${say(on.to, { day: 'numeric', month: 'short' })}</span><strong>${inr(sum(all.filter(e => e.trip === on.name)))}</strong>`;
@@ -719,7 +731,7 @@ header{padding-top:env(safe-area-inset-top)}
     grow($('cols'), 'height');
   }
 
-  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}<svg class="i"><use href="#pen"/></svg></strong><small><span class="dot" style="--c:${color(e.location)}"></span>${esc([e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
+  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}</strong><small><span class="dot" style="--c:${color(e.location)}"></span>${esc([e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
 
   function drawTrips() {
     const now = today();
@@ -736,23 +748,33 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* ---------- money that is not spending ---------- */
   const add = l => Math.round(l.reduce((n, e) => n + e.amount * 100, 0)) / 100;
-  /* What is left is income minus everything that went out this month, deposits and loans included. */
-  function purse() {
-    const at = k => add(cash.filter(e => e.kind === k && e.date.startsWith(month))), mine = all.filter(e => e.date.startsWith(month));
+  /* What is left is what was there before, plus income, minus everything that went out, deposits and loans included. */
+  const net = (from, to) => { const at = l => l.filter(e => e.date >= from && e.date < to), k = at(cash); return Math.round((add(k.filter(e => e.kind === 'income')) - add(k.filter(e => e.kind !== 'income')) - add(at(all))) * 100) / 100; };
+  function purse(m) {
+    const at = k => add(cash.filter(e => e.kind === k && e.date.startsWith(m))), mine = all.filter(e => e.date.startsWith(m));
     const p = { income: at('income'), spent: sum(mine), saved: at('saved'), loan: at('loan'), work: at('work'), dep: add(mine.filter(held)) };
-    p.left = Math.round((p.income - p.spent - p.saved - p.loan - p.work - p.dep) * 100) / 100;
+    p.known = !!S.start.from && m >= S.start.from.slice(0, 7);
+    p.before = p.known ? Math.round((S.start.amount + net(S.start.from, m + '-01')) * 100) / 100 : 0;
+    p.left = Math.round((p.before + p.income - p.spent - p.saved - p.loan - p.work - p.dep) * 100) / 100;
     return p;
   }
   const newest = l => l.map((e, i) => [e, i]).sort((a, b) => b[0].date.localeCompare(a[0].date) || b[1] - a[1]).map(x => x[0]);
   const WAYS = { income: [], saved: ['Moved to savings', 'Took out'], loan: ['I gave', 'I got'], work: ['I paid', 'Company paid back'] };
   const wayOf = e => e.kind === 'income' ? 'Income' : WAYS[e.kind][e.amount < 0 ? 1 : 0];
-  const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}"><b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}<svg class="i"><use href="#pen"/></svg></strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
+  const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}"><b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}</strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
+
+  const leftText = p => month >= today().slice(0, 7) ? `You have ${inr(p.left)} left to spend.` : `You had ${inr(p.left)} at the end of ${say(month, { month: 'long' })}.`;
 
   function drawMoney() {
-    const p = purse(), name = say(month, { month: 'long' }), kept = add(cash.filter(e => e.kind === 'saved')), neg = n => inr(n ? -n : 0);
-    const lines = [['Income', inr(p.income)], ['Spent', neg(p.spent)], ['Moved to savings', neg(p.saved)], ...[['Lent and borrowed', p.loan], ['Work expenses', p.work], ['Deposits', p.dep]].filter(x => x[1]).map(([n, v]) => [n, neg(v)]), ['Left', inr(p.left)]];
+    const p = purse(month), name = say(month, { month: 'long' }), kept = add(cash.filter(e => e.kind === 'saved')), neg = n => inr(n ? -n : 0);
+    const lines = [...(p.known ? [['Had before', inr(p.before)]] : []), ['Income', inr(p.income)], ['Spent', neg(p.spent)], ['Moved to savings', neg(p.saved)], ...[['Lent and borrowed', p.loan], ['Work expenses', p.work], ['Deposits', p.dep]].filter(x => x[1]).map(([n, v]) => [n, neg(v)]), ['Left', inr(p.left)]];
     const rows = newest(cash.filter(e => (e.kind === 'income' || e.kind === 'saved') && e.date.startsWith(month)));
-    $('purse').innerHTML = (p.income ? `<p class="big">${inr(p.left)}</p><p>left of ${name}'s income${p.saved > 0 ? `, after saving ${Math.round(p.saved / p.income * 100)}% of it` : ''}.</p><table class="tbl">${table(['', name], lines, true)}</table>` : `<p class="aside">Add ${name}'s income to see how much of it is left.</p>`)
+    const share = p.saved > 0 && p.income && p.saved <= p.income ? `, after saving ${Math.round(p.saved / p.income * 100)}% of ${name}'s income` : '';
+    const head = p.known ? `<p class="big">${inr(p.left)}</p><p>${month >= today().slice(0, 7) ? 'left to spend' : `left at the end of ${name}`}${share}.</p>`
+      : p.income && p.left < 0 ? `<p class="aside">More went out than came in this month, because the app doesn't know how much you already had. Set your balance once to fix that.</p>`
+      : p.income ? `<p class="big">${inr(p.left)}</p><p>left of ${name}'s income${share.replace(`${name}'s income`, 'it')}.</p>` : `<p class="aside">Add ${name}'s income to see how much of it is left.</p>`;
+    $('purse').innerHTML = head + (p.income || p.known ? `<table class="tbl">${table(['', name], lines, true)}</table>` : '')
+      + `<button class="${p.known ? 'link' : 'alt'}" id="setstart" style="margin-top:12px${p.known ? ';padding:0' : ''}">${p.known ? 'Correct the balance' : 'Set my balance'}</button>`
       + (kept ? `<p class="aside">${inr(kept)} saved in total since you started.</p>` : '') + `<div style="margin-top:12px">${rows.map(cashRow).join('')}</div>`;
 
     const by = {};
@@ -766,6 +788,22 @@ header{padding-top:env(safe-area-inset-top)}
     $('claim').textContent = !jobs.length ? 'Costs your company pays back. They never count as your spending.' : due > 0 ? `Your company owes you ${inr(due)}.` : due < 0 ? `Your company has paid ${inr(-due)} more than you entered.` : 'Everything has been paid back.';
     $('work').innerHTML = `<div>${jobs.slice(0, 30).map(cashRow).join('')}</div>` + (due > 0 ? `<button class="alt" data-settle="">Company paid back ${inr(due)}</button>` : '');
   }
+
+  /* You give the balance you see today, and the app works back to the start of the month. */
+  function openStart() {
+    const now = purse(today().slice(0, 7));
+    $('startamt').value = now.known ? now.left : ''; $('serr').hidden = true; $('startoff').hidden = !S.start.from;
+    $('startdlg').showModal(); $('startamt').focus();
+  }
+  $('startform').onsubmit = ev => {
+    ev.preventDefault();
+    const typed = $('startamt').value.replace(/[₹,\s]/g, '').replace('\u2212', '-'), n = Number(typed), m = today().slice(0, 7);
+    if (!typed || !isFinite(n)) { $('serr').textContent = 'Enter the amount in your account.'; $('serr').hidden = false; return; }
+    const from = S.start.from || cash.filter(e => e.kind === 'income' || e.kind === 'saved').reduce((a, e) => e.date.slice(0, 7) < a ? e.date.slice(0, 7) : a, m) + '-01';
+    $('startdlg').close(); month = m;
+    setup({ start: { from, amount: Math.round((n - net(from, shift(m, 1) + '-01')) * 100) / 100 } });
+  };
+  $('startoff').onclick = () => { $('startdlg').close(); setup({ start: {} }); };
 
   let cashEdit = null, cashKind = '';
   function openCash(kind, e, fill) {
@@ -797,7 +835,8 @@ header{padding-top:env(safe-area-inset-top)}
   $('cdel').onclick = () => { $('cashdlg').close(); remove(cashEdit); };
   $('money').onclick = ev => {
     const at = q => ev.target.closest(q), row = at('[data-cid]'), who = at('[data-who]'), pay = at('[data-settle]'), make = at('[data-cash]');
-    if (make) openCash(make.dataset.cash);
+    if (at('#setstart')) openStart();
+    else if (make) openCash(make.dataset.cash);
     else if (row) { const e = cash.find(x => x.id === row.dataset.cid); if (e && !waiting.has(e.id)) openCash(e.kind, e); }
     else if (who) { openWho = openWho === who.dataset.who ? '' : who.dataset.who; drawMoney(); }
     else if (pay) {
@@ -1329,7 +1368,7 @@ header{padding-top:env(safe-area-inset-top)}
   $('w1').setAttribute('d', wave(172, 12)); $('w2').setAttribute('d', wave(187, 10));
   $('cables').innerHTML = [563, 763].map(c => [30, 50, 70, 90].map((g, i) => `<path d="M${c} ${36 + i * 9}L${c - g} 142M${c} ${36 + i * 9}L${c + g} 142"/>`).join('')).join('');
 
-  function use(d) { S = { trips: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
+  function use(d) { S = { trips: [], start: {}, ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
   async function boot() {
     try { use(await server('load')); document.body.classList.remove('loading'); $('add').disabled = false; }
     catch (err) { $('delta').textContent = 'Your expenses did not load.'; toast(why(err), 'Try again', boot, true); }
