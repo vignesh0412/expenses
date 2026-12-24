@@ -334,6 +334,9 @@ function locked_(fn) {
 
 /* ---------- checking and converting ---------- */
 
+/** Names and notes start with a capital letter. */
+function cap_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
 function check_(e) {
   var amount = Math.round(Number(e.amount) * 100) / 100;
   if (!amount || Math.abs(amount) > 1e9) throw new Error('Enter an amount.');
@@ -345,8 +348,8 @@ function check_(e) {
   if (!text(e.location, 40)) throw new Error('Choose a location.');
   return {
     id: e.id, date: e.date, amount: amount, category: text(e.category, 40) || 'Other',
-    note: text(e.note, 200), location: text(e.location, 40), trip: text(e.trip, 60),
-    kind: e.kind || '', person: text(e.person, 60)
+    note: cap_(text(e.note, 200)), location: text(e.location, 40), trip: text(e.trip, 60),
+    kind: e.kind || '', person: cap_(text(e.person, 60))
   };
 }
 
@@ -414,7 +417,7 @@ function readTables_(src, place) {
         var key = [src.getId(), day, amount, note].join('|');
         count[key] = (count[key] || 0) + 1;
         t.list.push({
-          id: 'imp-' + hash_(key + '|' + count[key]), date: day, amount: amount, category: category, note: note,
+          id: 'imp-' + hash_(key + '|' + count[key]), date: day, amount: amount, category: category, note: cap_(note),
           location: (c.location === undefined ? '' : String(r[c.location]).trim()) || place
         });
       }

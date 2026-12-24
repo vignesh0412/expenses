@@ -295,7 +295,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   <form class="in" id="f" novalidate>
     <div class="top"><h2 id="formh">Add expense</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
     <div class="amt" id="amtbox"><label for="amount" id="rupee">₹</label><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount in rupees"><button type="button" id="sign" aria-pressed="false">Money back</button></div>
-    <label class="f">What for<input id="note" list="notes" maxlength="200" placeholder="Lunch, auto, tea" autocomplete="off"></label><datalist id="notes"></datalist>
+    <label class="f">What for<input id="note" list="notes" maxlength="200" placeholder="Lunch, auto, tea" autocomplete="off" autocapitalize="sentences"></label><datalist id="notes"></datalist>
     <div class="chips quick" id="quick" role="group" aria-label="Used often"></div>
     <fieldset><legend>Category</legend><div class="chips" id="catchips"></div></fieldset>
     <label class="f" id="tripbox">Trip<select id="trip"></select></label>
@@ -323,8 +323,8 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     <div class="top"><h2 id="cashh"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
     <div class="pick" id="cashway" role="group" aria-label="Direction"></div>
     <label class="amt" id="cashbox"><span>₹</span><input id="cashamt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Amount in rupees"></label>
-    <label class="f" id="whobox">Who<input id="who" list="whos" maxlength="60" placeholder="Name" autocomplete="off"></label><datalist id="whos"></datalist>
-    <label class="f">Note<input id="cashnote" maxlength="200" autocomplete="off"></label>
+    <label class="f" id="whobox">Who<input id="who" list="whos" maxlength="60" placeholder="Name" autocomplete="off" autocapitalize="words"></label><datalist id="whos"></datalist>
+    <label class="f">Note<input id="cashnote" maxlength="200" autocomplete="off" autocapitalize="sentences"></label>
     <label class="f">Date<input id="cashdate" type="date"></label>
     <p class="err" id="cerr" role="alert" hidden></p>
     <button class="go">Save</button>
@@ -430,6 +430,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const onTrip = () => S.trips.find(t => t.from <= today() && today() <= t.to);
   const here = () => (onTrip() || {}).place || S.current;
   let openTrip = '';
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const inScope = e => !scope || same(e.location, scope);
   /* A location keeps its colour everywhere: it comes from its position in the list. */
@@ -621,12 +622,12 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   $('cashway').onclick = ev => { const b = ev.target.closest('button'); if (b) $('cashway').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   $('cashform').onsubmit = ev => {
     ev.preventDefault();
-    const n = Math.round(Number($('cashamt').value.replace(/[₹,\s]/g, '')) * 100) / 100, typed = $('who').value.trim();
+    const n = Math.round(Number($('cashamt').value.replace(/[₹,\s]/g, '')) * 100) / 100, typed = cap($('who').value.trim());
     const bad = !(n > 0) ? 'Enter an amount above zero.' : cashKind === 'loan' && !typed ? 'Enter who it was with.' : !$('cashdate').value ? 'Choose a date.' : '';
     $('cerr').textContent = bad; $('cerr').hidden = !bad;
     if (bad) return;
     const known = cash.find(e => e !== cashEdit && e.person && same(e.person, typed)), way = $('cashway').querySelectorAll('button')[1];
-    const e = { id: cashEdit ? cashEdit.id : newId(), date: $('cashdate').value, amount: way && way.getAttribute('aria-pressed') === 'true' ? -n : n, category: 'Other', note: $('cashnote').value.trim(), location: cashEdit ? cashEdit.location : here(), trip: '', kind: cashKind, person: cashKind === 'loan' ? known ? known.person : typed : '' };
+    const e = { id: cashEdit ? cashEdit.id : newId(), date: $('cashdate').value, amount: way && way.getAttribute('aria-pressed') === 'true' ? -n : n, category: 'Other', note: cap($('cashnote').value.trim()), location: cashEdit ? cashEdit.location : here(), trip: '', kind: cashKind, person: cashKind === 'loan' ? known ? known.person : typed : '' };
     if (e.kind === 'loan') openWho = e.person.toLowerCase(); else if (e.kind !== 'work') month = e.date.slice(0, 7);
     $('cashdlg').close(); store(e, cashEdit);
   };
@@ -785,7 +786,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     grow($('week'), 'width');
     const items = {};
     hist.filter(e => e.amount > 0).forEach(e => { const k = (e.note || e.category).trim().toLowerCase(); (items[k] = items[k] || []).push(e); });
-    $('often').innerHTML = table(['Item', 'Times', 'Average', 'Total'], Object.entries(items).map(([k, v]) => [k, v.length, sum(v)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8).map(([k, n, v]) => [k, n, whole(v / n), inr(v)]));
+    $('often').innerHTML = table(['Item', 'Times', 'Average', 'Total'], Object.entries(items).map(([k, v]) => [k, v.length, sum(v)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8).map(([k, n, v]) => [cap(k), n, whole(v / n), inr(v)]));
     $('bigs').innerHTML = table(['Item', 'Date', 'Amount'], hist.slice().sort((a, b) => b.amount - a.amount).slice(0, 5).map(e => [e.note || e.category, nice(e.date), inr(e.amount)]));
 
     /* locations */
@@ -918,7 +919,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     $('notes').innerHTML = [...new Set(all.slice(-300).reverse().map(x => x.note).filter(Boolean))].slice(0, 40).map(n => `<option value="${esc(n)}">`).join('');
     const often = {};
     all.slice(-400).forEach(x => { const k = x.note.toLowerCase(); if (k && k.length < 22) often[k] = (often[k] || 0) + 1; });
-    $('quick').innerHTML = e ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(k)}">${esc(k)}</button>`).join('');
+    $('quick').innerHTML = e ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(cap(k))}">${esc(cap(k))}</button>`).join('');
     $('quick').hidden = !$('quick').innerHTML;
     chosen = !!e;
     $('ferr').hidden = true;
@@ -955,7 +956,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     }
     const e = {
       id: editing ? editing.id : newId(),
-      date: $('date').dataset.auto ? today() : $('date').value, amount: Math.round(amount * 100) / 100 * ($('sign').getAttribute('aria-pressed') === 'true' ? -1 : 1), category: pickedCat(), note: $('note').value.trim(),
+      date: $('date').dataset.auto ? today() : $('date').value, amount: Math.round(amount * 100) / 100 * ($('sign').getAttribute('aria-pressed') === 'true' ? -1 : 1), category: pickedCat(), note: cap($('note').value.trim()),
       location: $('loc').value, trip: $('trip').value, kind: '', person: ''
     };
     const old = editing;
@@ -978,6 +979,11 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === want; });
   }
   $('note').oninput = suggest;
+  /* The first letter turns capital while typing. A phone keyboard may still be composing the word, so there it waits until the field is left. */
+  ['note', 'cashnote', 'who'].forEach(id => ['input', 'change'].forEach(type => $(id).addEventListener(type, ev => {
+    const el = ev.target, at = el.selectionStart, v = cap(el.value);
+    if (!ev.isComposing && v !== el.value) { el.value = v; el.setSelectionRange(at, at); }
+  })));
   $('catchips').onchange = () => { chosen = true; };
   $('quick').onclick = ev => {
     const b = ev.target.closest('[data-n]');
