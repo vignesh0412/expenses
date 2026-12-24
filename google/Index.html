@@ -110,7 +110,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .search input{border:0;background:none;outline:0;min-height:46px;width:100%}
 .search:focus-within{box-shadow:0 0 0 2px var(--home)}
 .search+div .tabs{margin-top:12px;width:100%}.search+div .tabs button{flex:1 1 auto;min-height:40px}
-#step{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}#step b{min-width:150px;text-align:center}#step .round{background:var(--fill);color:var(--ink)}#step .round:disabled{opacity:.35}
+.step{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}.step b{min-width:150px;text-align:center}.step .round{background:var(--fill);color:var(--ink)}.step .round:disabled{opacity:.35}
 .day{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;padding:18px 0 4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;padding:10px 12px;margin-inline:-12px;width:calc(100% + 24px);border-radius:12px}
 .row:hover{background:var(--fill)}
@@ -254,7 +254,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
         <div class="tabs" id="spans" role="group" aria-label="Search in">
           <button data-span="all" aria-pressed="true">Overall</button><button data-span="month" aria-pressed="false">Month</button><button data-span="year" aria-pressed="false">Year</button>
         </div>
-        <div id="step" hidden><button class="round" id="spanprev" aria-label="Earlier"><svg class="i"><use href="#left"/></svg></button><b id="spanname" aria-live="polite"></b><button class="round" id="spannext" aria-label="Later"><svg class="i"><use href="#right"/></svg></button></div>
+        <div class="step" id="step" hidden><button class="round" id="spanprev" aria-label="Earlier"><svg class="i"><use href="#left"/></svg></button><b id="spanname" aria-live="polite"></b><button class="round" id="spannext" aria-label="Later"><svg class="i"><use href="#right"/></svg></button></div>
       </div>
       <div id="list"></div>
     </section>
@@ -278,7 +278,10 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     </div>
   </div>
   <div class="grid" id="money" hidden>
-    <section><div class="top"><h2>Income and expenses</h2><button class="link" data-cash="income">Add income</button></div><div id="purse"></div></section>
+    <section><div class="top"><h2>Income and expenses</h2><button class="link" data-cash="income">Add income</button></div>
+      <div class="tabs" id="mspans" role="group" aria-label="Show income and expenses for" style="margin:12px 0 14px"><button data-mspan="month" aria-pressed="true">Month</button><button data-mspan="year" aria-pressed="false">Year</button><button data-mspan="all" aria-pressed="false">Overall</button></div>
+      <div class="step" id="mstep" hidden><button class="round" id="yearprev" aria-label="Year before"><svg class="i"><use href="#left"/></svg></button><b id="yearname" aria-live="polite"></b><button class="round" id="yearnext" aria-label="Year after"><svg class="i"><use href="#right"/></svg></button></div>
+      <div id="purse"></div></section>
     <div class="side">
       <section><div class="top"><h2>Lent and borrowed</h2><button class="link" data-cash="loan">Add</button></div><p class="aside" id="owed"></p><div id="people"></div></section>
       <section><div class="top"><h2>Work expenses</h2><button class="link" data-cash="work">Add</button></div><p class="aside" id="claim"></p><div id="work"></div></section>
@@ -424,7 +427,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
 
   let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [] };
-  let rules = [], all = [], cash = [], openWho = '', openYear = today().slice(0, 4), month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
+  let rules = [], all = [], cash = [], openWho = '', openYear = today().slice(0, 4), moneySpan = 'month', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
   const waiting = new Set();
   /* A trip is on between its dates. Its location then stands in for the usual one. */
   const onTrip = () => S.trips.find(t => t.from <= today() && today() <= t.to);
@@ -585,12 +588,33 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const wayOf = e => e.kind === 'income' ? 'Income' : WAYS[e.kind][e.amount < 0 ? 1 : 0];
   const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}"><b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}</strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
 
-  function drawMoney() {
-    const p = purse(month), name = say(month, { month: 'long' }), over = p.saved < 0;
-    const rows = newest(cash.filter(e => e.kind === 'income' && e.date.startsWith(month)));
-    $('purse').innerHTML = (p.income ? `<p class="big">${inr(Math.abs(p.saved))}</p><p>${over ? `spent beyond ${name}'s income` : `saved${month === today().slice(0, 7) ? ' so far' : ''}, ${Math.round(p.saved / p.income * 100)}% of ${name}'s income`}.</p>`
+  function drawPurse() {
+    const now = today().slice(0, 7), y = month.slice(0, 4), one = moneySpan === 'month', at = one ? month : moneySpan === 'year' ? y : '';
+    const both = [...all.filter(e => !held(e)), ...cash.filter(e => e.kind === 'income')], since = first(both).slice(0, 4) || y;
+    $('mspans').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mspan === moneySpan));
+    $('mstep').hidden = moneySpan !== 'year'; $('yearname').textContent = y;
+    $('yearprev').disabled = y <= since; $('yearnext').disabled = y >= now.slice(0, 4);
+    const p = purse(at), over = p.saved < 0, name = one ? say(month, { month: 'long' }) : at || 'All years', whose = at ? `${name}'s income` : 'your income';
+    const rows = one ? newest(cash.filter(e => e.kind === 'income' && e.date.startsWith(month))) : [];
+    let h = p.income ? `<p class="big">${inr(Math.abs(p.saved))}</p><p>${over ? `spent beyond ${whose}` : `saved${now.startsWith(at) ? ' so far' : ''}, ${Math.round(p.saved / p.income * 100)}% of ${whose}`}.</p>`
       + `<table class="tbl">${table(['', name], [['Income', inr(p.income)], ['Expenses', inr(p.spent)], [over ? 'Overspent' : 'Saved', inr(Math.abs(p.saved))]], true)}</table>`
-      : `<p class="aside">Add ${name}'s income to see how much of it you saved.</p>`) + `<div style="margin-top:12px">${rows.map(cashRow).join('')}</div>`;
+      : `<p class="aside">Add ${at ? `${name}'s` : 'your'} income to see how much of it you saved.</p>`;
+    if (!one && p.income) {
+      /* the months of the year, or the years, newest first */
+      const parts = [...new Set(both.filter(e => e.date.startsWith(at)).map(e => e.date.slice(0, at ? 7 : 4)))].sort().reverse().map(k => [k, purse(k)]), bare = at ? parts.filter(([, v]) => !v.income && v.spent > 0).map(([k]) => say(k, { month: 'long' })).reverse() : [];
+      h += `<table class="tbl parts">${table([at ? 'Month' : 'Year', 'Income', 'Expenses', 'Saved'], parts.map(([k, v]) => [at ? say(k, { month: 'short' }) : k, whole(v.income), whole(v.spent), whole(v.saved)]))}</table>`
+        + (bare.length ? `<p class="aside" style="margin-top:10px">No income is entered for ${bare.join(', ').replace(/, ([^,]*)$/, ' and $1')}, so those expenses reduce what the year saved.</p>` : '');
+    }
+    $('purse').innerHTML = h + `<div style="margin-top:12px">${rows.map(cashRow).join('')}</div>`;
+  }
+  $('mspans').onclick = ev => { const b = ev.target.closest('[data-mspan]'); if (b) { moneySpan = b.dataset.mspan; drawPurse(); } };
+  /* Moves the whole app a year, but not past this month or before the first entry. */
+  const byYears = n => { const lo = first([...all, ...cash]).slice(0, 7), hi = today().slice(0, 7), m = shift(month, 12 * n); month = m > hi ? hi : m < lo ? lo : m; draw(); };
+  $('yearprev').onclick = () => byYears(-1);
+  $('yearnext').onclick = () => byYears(1);
+
+  function drawMoney() {
+    drawPurse();
 
     const by = {};
     cash.filter(e => e.kind === 'loan').forEach(e => { const k = e.person.toLowerCase(); (by[k] = by[k] || []).push(e); });
