@@ -182,7 +182,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 .trip{background:var(--fill);border-radius:20px;margin-top:12px;overflow:hidden}
 .trip>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;padding:16px 18px}
 .trip>button b{font:700 20px/1.25 var(--head);overflow-wrap:anywhere}.trip>button strong{font:700 22px/1.2 var(--head);font-variant-numeric:tabular-nums}
-.trip small{color:var(--soft);font-size:15px}.trip>button small:last-child{text-align:right}
+.trip small{color:var(--soft);font-size:15px}.trip>button small:last-child:not(:only-of-type){text-align:right}
 .trip .more{padding:0 18px 18px;display:grid;gap:14px;animation:open .35s var(--ease)}.trip .cats p{background:var(--line)}.trip .alt{background:var(--card)}
 .trip .row:hover{background:var(--card)}
 #sign,.pick button{flex:none;font:600 15px/1 Mukta,system-ui,sans-serif;background:var(--fill);border-radius:99px;min-height:44px;padding:0 16px}
@@ -271,6 +271,7 @@ header{padding-top:env(safe-area-inset-top)}
   </div>
   <div class="grid" id="insights" hidden>
     <div class="side">
+      <section><h2>Total expenses</h2><p class="big" id="alltotal"></p><p id="allsince"></p><div id="years" style="margin-top:10px"></div></section>
       <section><h2>What stands out</h2><ul class="facts" id="facts"></ul></section>
       <section><div class="top"><h2>Budget and forecast</h2><button class="link" id="setbudget">Set budget</button></div><div id="budget"></div></section>
       <section><h2>Everyday spending so far</h2><p class="aside">Leaves out rent, bills, flights and trips.</p><svg id="pace" role="img" aria-label="Running total by day against the month before"></svg></section>
@@ -551,7 +552,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = 'a89228684aec';
+  const VERSION = 'fe1b1da2a6ae';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -586,7 +587,7 @@ header{padding-top:env(safe-area-inset-top)}
     google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
 
   let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [] };
-  let rules = [], all = [], cash = [], openWho = '', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
+  let rules = [], all = [], cash = [], openWho = '', openYear = today().slice(0, 4), month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
   const waiting = new Set();
   /* A trip is on between its dates. Its location then stands in for the usual one. */
   const onTrip = () => S.trips.find(t => t.from <= today() && today() <= t.to);
@@ -866,11 +867,26 @@ header{padding-top:env(safe-area-inset-top)}
   const whole = n => inr(Math.round(n));
   const table = (head, rows, last) => `<thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${last && i === rows.length - 1 ? ' class="sum"' : ''}>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
 
+  /* everything, then year by year */
+  function drawYears() {
+    const mine = all.filter(inScope);
+    const real = mine.filter(e => !held(e)), byYear = {};
+    real.forEach(e => { const y = byYear[e.date.slice(0, 4)] = byYear[e.date.slice(0, 4)] || {}, m = e.date.slice(0, 7); (y[m] = y[m] || []).push(e); });
+    $('alltotal').textContent = inr(sum(real));
+    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ' in ' + scope : ''}.` : 'Nothing recorded yet.';
+    $('years').innerHTML = Object.keys(byYear).sort().reverse().map(y => {
+      const ms = Object.keys(byYear[y]).sort().reverse(), on = openYear === y, name = m => say(m, { month: 'long' });
+      return `<div class="trip"><button data-year="${y}" aria-expanded="${on}"><b>${y}</b><strong>${inr(sum(ms.flatMap(m => byYear[y][m])))}</strong><small>${ms.length > 1 ? `${name(ms[ms.length - 1])} to ${name(ms[0])}` : name(ms[0])}</small></button>${on ? `<div class="more"><table class="tbl" style="margin-top:0">${table(['Month', 'Expenses'], ms.map(m => [name(m), inr(sum(byYear[y][m]))]))}</table></div>` : ''}</div>`;
+    }).join('');
+  }
+
   function drawInsights(list) {
     const mine = all.filter(inScope), now = today(), live = month === now.slice(0, 7), len = lastDay(month);
     const upto = live ? asDate(now).getDate() : month > now ? 0 : len, prevM = shift(month, -1);
     const start = first(mine) || now, from = start.startsWith(month) ? asDate(start).getDate() : 1;
     const daily = list.filter(everyday), dailySum = sum(daily), spent = sum(list), ran = Math.max(1, upto - from + 1);
+
+    drawYears();
 
     /* the figures from the old sheet */
     const L = { days: Math.max(1, apart(start, now)), every: sum(mine.filter(everyday)), fly: sum(mine.filter(flight)), rent: sum(mine.filter(housing)), trips: sum(mine.filter(e => e.trip)) };
@@ -1167,6 +1183,7 @@ header{padding-top:env(safe-area-inset-top)}
   }
   $('gear').onclick = () => { drawSettings(); $('settings').showModal(); };
   $('current').onchange = () => go($('current').value, true);
+  $('years').onclick = ev => { const b = ev.target.closest('[data-year]'); if (!b) return; openYear = openYear === b.dataset.year ? '' : b.dataset.year; drawYears(); const again = $('years').querySelector(`[data-year="${b.dataset.year}"]`); if (again) again.focus({ preventScroll: true }); };
   $('setbudget').onclick = () => {
     $('budfields').innerHTML = ['total', ...S.categories.filter(c => c !== 'Deposit')].map((c, i) => `<label class="f">${i ? esc(c) : 'Whole month'}<input id="bud${i}" data-c="${esc(c)}" inputmode="decimal" autocomplete="off" placeholder="No limit" value="${S.budgets[c] || ''}"></label>`).join('');
     $('budgetdlg').showModal();
