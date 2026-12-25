@@ -264,7 +264,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
       <section><h2>Total expenses</h2><p class="big" id="alltotal"></p><p id="allsince"></p><div id="years" style="margin-top:10px"></div></section>
       <section><h2>What stands out</h2><ul class="facts" id="facts"></ul></section>
       <section><div class="top"><h2>Budget and forecast</h2><button class="link" id="setbudget">Set budget</button></div><div id="budget"></div></section>
-      <section><h2>Everyday spending so far</h2><p class="aside">Leaves out rent, bills, flights and trips.</p><svg id="pace" role="img" aria-label="Running total by day against the month before"></svg></section>
+      <section><h2>Everyday spending so far</h2><p class="aside">Leaves out rent, bills, flights, trips and loan repayments.</p><svg id="pace" role="img" aria-label="Running total by day against the month before"></svg></section>
       <section><h2>Day by day</h2><div class="cal" id="cal"></div><p class="aside" id="calday" role="status"></p></section>
       <section><h2>Average by weekday</h2><p class="aside">Everyday spending since you started.</p><div class="cats" id="week"></div></section>
       <section><h2>Biggest everyday expenses</h2><table class="tbl" id="bigs"></table></section>
@@ -284,6 +284,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
       <div id="purse"></div></section>
     <div class="side">
       <section><div class="top"><h2>Lent and borrowed</h2><button class="link" data-cash="loan">Add</button></div><p class="aside" id="owed"></p><div id="people"></div></section>
+      <section><div class="top"><h2>Loan repayment</h2><button class="link" id="newprod">Add product</button></div><p class="aside" id="repaid"></p><div id="products"></div></section>
       <section><div class="top"><h2>Work expenses</h2><button class="link" data-cash="work">Add</button></div><p class="aside" id="claim"></p><div id="work"></div></section>
     </div>
   </div>
@@ -345,6 +346,18 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     <p class="err" id="terr" role="alert" hidden></p>
     <button class="go">Save trip</button>
     <button type="button" class="del" id="tdel" hidden>Delete trip</button>
+  </form>
+</dialog>
+
+<dialog id="proddlg" aria-labelledby="prodh">
+  <form class="in" id="prodform" novalidate>
+    <div class="top"><h2 id="prodh">New product</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <label class="f">What you bought<input id="pname" maxlength="60" placeholder="Phone" autocomplete="off" autocapitalize="sentences"></label>
+    <label class="f">Already paid<input id="pbefore" inputmode="decimal" placeholder="₹0" autocomplete="off"></label>
+    <p class="f">Leave this empty if you will add every payment yourself. This amount counts in the product's total, but not in any month's spending.</p>
+    <p class="err" id="perr" role="alert" hidden></p>
+    <button class="go">Save product</button>
+    <button type="button" class="del" id="pdel" hidden>Delete product</button>
   </form>
 </dialog>
 
@@ -418,6 +431,8 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const shift = (m, n) => { const d = asDate(m); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + two(d.getMonth() + 1); };
   const say = (s, o) => asDate(s).toLocaleDateString('en-IN', o);
   /* A deposit comes back, so it is listed but left out of every total. */
+  /* A payment is an expense in this category, with the product's name as its note. */
+  const REPAY = 'Loan repayment', repay = e => e.category === REPAY && !e.trip;
   const held = e => e.category === 'Deposit';
   const sum = a => Math.round(a.filter(e => !held(e)).reduce((t, e) => t + e.amount * 100, 0)) / 100;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -426,7 +441,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const server = window.demoServer || ((name, arg) => new Promise((ok, no) =>
     google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
 
-  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [] };
+  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [], products: [] };
   let rules = [], all = [], cash = [], openWho = '', openYear = today().slice(0, 4), moneySpan = 'month', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
   const waiting = new Set();
   /* A trip is on between its dates. Its location then stands in for the usual one. */
@@ -623,6 +638,8 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     $('owed').textContent = !folk.length ? 'Keep track of money between you and others. It never counts as spending.' : [owed ? `You are owed ${inr(owed)}` : '', owe ? `you owe ${inr(owe)}` : ''].filter(Boolean).join(' and ').replace(/^y/, 'Y') + (owed || owe ? '.' : 'Everything is settled.');
     $('people').innerHTML = folk.map(x => `<div class="trip"><button data-who="${esc(x.k)}" aria-expanded="${openWho === x.k}"><b>${esc(x.who)}</b><strong>${x.due ? inr(Math.abs(x.due)) : ''}</strong><small>${x.due > 0 ? 'Owes you' : x.due < 0 ? 'You owe' : 'Settled'}</small></button>${openWho === x.k ? `<div class="more"><div>${x.l.map(cashRow).join('')}</div>${x.due ? `<button class="alt" data-settle="${esc(x.k)}">Settle ${inr(Math.abs(x.due))}</button>` : ''}</div>` : ''}</div>`).join('');
 
+    drawProducts();
+
     const jobs = newest(cash.filter(e => e.kind === 'work')), due = add(jobs);
     $('claim').textContent = !jobs.length ? 'Costs your company pays back. They never count as your spending.' : due > 0 ? `Your company owes you ${inr(due)}.` : due < 0 ? `Your company has paid ${inr(-due)} more than you entered.` : 'Everything has been paid back.';
     $('work').innerHTML = `<div>${jobs.slice(0, 30).map(cashRow).join('')}</div>` + (due > 0 ? `<button class="alt" data-settle="">Company paid back ${inr(due)}</button>` : '');
@@ -721,7 +738,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const housing = e => !e.trip && (e.category === 'Rent' || e.category === 'Bills');
   const flight = e => !e.trip && e.category === 'Flights';
   const away = d => S.trips.some(t => t.from <= d && d <= t.to);
-  const everyday = e => !held(e) && !e.trip && !housing(e) && !flight(e);
+  const everyday = e => !held(e) && !e.trip && !housing(e) && !flight(e) && !repay(e);
   const apart = (a, b) => Math.round((asDate(b) - asDate(a)) / 864e5) + 1;
   const lastDay = m => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate();
   const first = l => l.reduce((a, e) => !a || e.date < a ? e.date : a, '');
@@ -751,7 +768,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     drawYears();
 
     /* the figures from the old sheet */
-    const L = { days: Math.max(1, apart(start, now)), every: sum(mine.filter(everyday)), fly: sum(mine.filter(flight)), rent: sum(mine.filter(housing)), trips: sum(mine.filter(e => e.trip)) };
+    const L = { days: Math.max(1, apart(start, now)), every: sum(mine.filter(everyday)), fly: sum(mine.filter(flight)), rent: sum(mine.filter(housing)), trips: sum(mine.filter(e => e.trip)), emi: sum(mine.filter(repay)) };
     const paid = mine.filter(e => e.category === 'Rent').map(e => e.date).sort(), rentFrom = first(mine.filter(e => e.category === 'Rent' || held(e)));
     const lastM = paid.length ? paid[paid.length - 1].slice(0, 7) : '', till = S.rentTill || (lastM && lastM + '-' + two(lastDay(lastM)));
     const rentDays = rentFrom && till ? Math.max(1, apart(rentFrom, till)) : L.days, rentDay = L.rent / rentDays;
@@ -762,14 +779,15 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
       ['Everyday and flights', inr(L.every + L.fly), whole((L.every + L.fly) / L.days)],
       ['Rent and bills', inr(L.rent), whole(rentDay)],
       ...(L.trips ? [['Trips', inr(L.trips), whole(L.trips / L.days)]] : []),
-      ['Overall', inr(L.every + L.fly + L.rent + L.trips), whole((L.every + L.fly + L.trips) / L.days + rentDay)]], true);
+      ...(L.emi ? [['Loan repayment', inr(L.emi), whole(L.emi / L.days)]] : []),
+      ['Overall', inr(L.every + L.fly + L.rent + L.trips + L.emi), whole((L.every + L.fly + L.trips + L.emi) / L.days + rentDay)]], true);
     $('renttill').value = till || '';
-    $('lifenote').textContent = (rentFrom && till ? `Rent per day is spread over ${rentDays} days, from ${nice(rentFrom)} to ${nice(till)}. ` : '') + (dep ? `With ${inr(dep)} of deposits, the overall total is ${inr(L.every + L.fly + L.rent + L.trips + dep)}.` : '');
+    $('lifenote').textContent = (rentFrom && till ? `Rent per day is spread over ${rentDays} days, from ${nice(rentFrom)} to ${nice(till)}. ` : '') + (dep ? `With ${inr(dep)} of deposits, the overall total is ${inr(L.every + L.fly + L.rent + L.trips + L.emi + dep)}.` : '');
 
     /* budget and forecast */
     const fixed = spent - dailySum, guess = fixed + dailySum / ran * (len - from + 1), B = S.budgets, left = len - upto + 1;
     let h = live ? `<p class="big">${whole(guess)}</p><p>expected by ${say(month + '-' + two(len), { day: 'numeric', month: 'long' })}, if everyday spending stays at ${whole(dailySum / ran)} a day.</p>` : `<p class="big">${inr(spent)}</p><p>spent in ${say(month, { month: 'long' })}.</p>`;
-    const lines = [['Total', B.total, spent], ...S.categories.filter(c => B[c]).map(c => [c, B[c], sum(list.filter(e => e.category === c))])].filter(x => x[1]);
+    const lines = [['Total', B.total, spent], ...[...new Set([...S.categories, REPAY])].filter(c => B[c]).map(c => [c, B[c], sum(list.filter(e => e.category === c))])].filter(x => x[1]);
     lines.forEach(([n, cap, v]) => {
       const over = v > cap;
       h += `<div style="margin-top:14px;--c:${over ? 'var(--bad)' : 'var(--home)'}"><div class="top"><b>${esc(n)}</b><span>${inr(v)} of ${inr(cap)}</span></div><div class="meter"><i data-w="${Math.max(0, Math.min(100, v / cap * 100))}"></i></div><small class="f">${over ? 'Over by ' + inr(Math.round((v - cap) * 100) / 100) : live ? `${inr(Math.round((cap - v) * 100) / 100)} left, ${whole((cap - v) / left)} a day for ${left} ${left === 1 ? 'day' : 'days'}` : 'Within budget'}</small></div>`;
@@ -821,7 +839,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     /* sentences */
     const facts = [], main = moves.filter(([c]) => list.some(e => e.category === c && everyday(e))).sort((a, b) => b[1] - a[1])[0];
     if (main && dailySum) facts.push(`${main[0]} is your biggest everyday cost: ${inr(main[1])}, or ${Math.round(main[1] / dailySum * 100)}% of everyday spending.`);
-    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights'].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights', REPAY].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
     if (rise) facts.push(`${rise[0]} is up ${inr(Math.round((rise[1] - rise[2]) * 100) / 100)} on ${span}.`);
     const wkend = (got[5] + got[6]) / Math.max(1, seen[5] + seen[6]), wkday = got.slice(0, 5).reduce((a, b) => a + b, 0) / Math.max(1, seen.slice(0, 5).reduce((a, b) => a + b, 0));
     if (L.days >= 14 && wkday && wkend) facts.push(`Since you started, a weekend day costs ${whole(wkend)} on average and a weekday ${whole(wkday)}.`);
@@ -925,27 +943,28 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   /* ---------- the expense form ---------- */
   const options = (list, on) => [...new Set(on ? [...list, on] : list)].map(v => `<option${v === on ? ' selected' : ''}>${esc(v)}</option>`).join('');
   function openForm(e, from) {
+    const product = from && from.product;
     editing = e || null;
-    const c = e ? e.category : '';
-    $('formh').textContent = e ? 'Edit expense' : 'Add expense';
+    const c = e ? e.category : product ? REPAY : '';
+    $('formh').textContent = e ? 'Edit expense' : product ? 'Add payment' : 'Add expense';
     $('amount').value = e ? Math.abs(e.amount) : ''; setSign(!!e && e.amount < 0);
-    $('note').value = e ? e.note : '';
+    $('note').value = e ? e.note : product || '';
     $('date').value = e ? e.date : today();
     $('date').dataset.auto = e ? '' : '1';
     $('loc').innerHTML = options(S.locations, e ? e.location : here());
-    const pick = e ? e.trip || '' : from ? from.trip : (onTrip() || {}).name || '';
+    const pick = e ? e.trip || '' : from ? from.trip || '' : (onTrip() || {}).name || '';
     $('trip').innerHTML = '<option value="">Not part of a trip</option>' + S.trips.slice().sort((a, b) => b.from.localeCompare(a.from)).map(t => `<option value="${esc(t.name)}"${t.name === pick ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
     $('tripbox').hidden = !S.trips.length;
-    if (!e && from) { setTrip(); if (from.date) { $('date').value = from.date; $('date').dataset.auto = ''; } if (from.location) $('loc').value = from.location; }
+    if (!e && from && !product) { setTrip(); if (from.date) { $('date').value = from.date; $('date').dataset.auto = ''; } if (from.location) $('loc').value = from.location; }
     tripNote();
     $('loclabel').textContent = e ? 'Spent in' : 'Saving to';
-    $('catchips').innerHTML = [...new Set(c ? [...S.categories, c] : S.categories)].map((v, i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(v)}"${v === c ? ' checked' : ''}><span>${esc(v)}</span></label>`).join('');
+    $('catchips').innerHTML = [...new Set([...S.categories, REPAY, ...(c ? [c] : [])])].map((v, i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(v)}"${v === c ? ' checked' : ''}><span>${esc(v)}</span></label>`).join('');
     $('notes').innerHTML = [...new Set(all.slice(-300).reverse().map(x => x.note).filter(Boolean))].slice(0, 40).map(n => `<option value="${esc(n)}">`).join('');
     const often = {};
     all.slice(-400).forEach(x => { const k = x.note.toLowerCase(); if (k && k.length < 22) often[k] = (often[k] || 0) + 1; });
-    $('quick').innerHTML = e ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(cap(k))}">${esc(cap(k))}</button>`).join('');
+    $('quick').innerHTML = e || product ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(cap(k))}">${esc(cap(k))}</button>`).join('');
     $('quick').hidden = !$('quick').innerHTML;
-    chosen = !!e;
+    chosen = !!e || !!product;
     $('ferr').hidden = true;
     $('more').hidden = !!e; $('del').hidden = !e;
     if (!$('form').open) $('form').showModal();
@@ -970,7 +989,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const pickedCat = () => (document.querySelector('[name=cat]:checked') || {}).value;
   function submit(again) {
     const amount = Number($('amount').value.replace(/[₹,\s]/g, ''));
-    const bad = !(amount > 0) ? 'Enter an amount above zero.' : !pickedCat() ? 'Choose a category.' : !$('date').value ? 'Choose a date.' : '';
+    const bad = !(amount > 0) ? 'Enter an amount above zero.' : !pickedCat() ? 'Choose a category.' : pickedCat() === REPAY && !$('note').value.trim() ? 'Enter which product this payment is for.' : !$('date').value ? 'Choose a date.' : '';
     $('ferr').textContent = bad; $('ferr').hidden = !bad;
     if (bad) {
       const el = amount > 0 ? $('ferr') : $('amtbox');
@@ -1004,7 +1023,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   }
   $('note').oninput = suggest;
   /* The first letter turns capital while typing. A phone keyboard may still be composing the word, so there it waits until the field is left. */
-  ['note', 'cashnote', 'who'].forEach(id => ['input', 'change'].forEach(type => $(id).addEventListener(type, ev => {
+  ['note', 'cashnote', 'who', 'pname'].forEach(id => ['input', 'change'].forEach(type => $(id).addEventListener(type, ev => {
     const el = ev.target, at = el.selectionStart, v = cap(el.value);
     if (!ev.isComposing && v !== el.value) { el.value = v; el.setSelectionRange(at, at); }
   })));
@@ -1052,7 +1071,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   $('current').onchange = () => go($('current').value, true);
   $('years').onclick = ev => { const b = ev.target.closest('[data-year]'); if (!b) return; openYear = openYear === b.dataset.year ? '' : b.dataset.year; drawYears(); const again = $('years').querySelector(`[data-year="${b.dataset.year}"]`); if (again) again.focus({ preventScroll: true }); };
   $('setbudget').onclick = () => {
-    $('budfields').innerHTML = ['total', ...S.categories.filter(c => c !== 'Deposit')].map((c, i) => `<label class="f">${i ? esc(c) : 'Whole month'}<input id="bud${i}" data-c="${esc(c)}" inputmode="decimal" autocomplete="off" placeholder="No limit" value="${S.budgets[c] || ''}"></label>`).join('');
+    $('budfields').innerHTML = ['total', ...new Set([...S.categories.filter(c => c !== 'Deposit'), REPAY])].map((c, i) => `<label class="f">${i ? esc(c) : 'Whole month'}<input id="bud${i}" data-c="${esc(c)}" inputmode="decimal" autocomplete="off" placeholder="No limit" value="${S.budgets[c] || ''}"></label>`).join('');
     $('budgetdlg').showModal();
   };
   $('budform').onsubmit = ev => {
@@ -1063,6 +1082,66 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   };
   $('renttill').onchange = () => setup({ rentTill: $('renttill').value });
   $('cal').onclick = ev => { const b = ev.target.closest('[data-d]'); if (b) { calPick = calPick === b.dataset.d ? '' : b.dataset.d; draw(); } };
+  /* ---------- things bought on EMI ---------- */
+  let openProd = '', prodEdit = null;
+  /* Those you added, and any a payment names that you did not. */
+  function products() {
+    const paid = all.filter(e => e.category === REPAY), list = S.products.map(p => ({ ...p, l: [] }));
+    paid.forEach(e => {
+      const name = e.note || 'Other loan';
+      let p = list.find(x => same(x.name, name));
+      if (!p) list.push(p = { id: 'n:' + name.toLowerCase(), name, before: 0, l: [], loose: true });
+      p.l.push(e);
+    });
+    return list.map(p => ({ ...p, l: newest(p.l), paid: Math.round((p.before + add(p.l)) * 100) / 100 }))
+      .sort((a, b) => (b.l[0] || { date: '' }).date.localeCompare((a.l[0] || { date: '' }).date));
+  }
+  function drawProducts() {
+    const list = products();
+    $('repaid').textContent = list.length ? `${inr(add(list.map(p => ({ amount: p.paid }))))} paid till now. Payments count in the month you pay them.` : 'Add something you bought on EMI to see how much you have paid till now. Payments count in the month you pay them.';
+    $('products').innerHTML = list.map(p => {
+      const on = openProd === p.id, n = p.l.length;
+      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small></button>${on ? `<div class="more">${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${esc([e.amount < 0 ? 'Money back' : '', e.location].filter(Boolean).join(', '))}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
+    }).join('');
+    fresh = '';
+  }
+  function editProduct(p) {
+    prodEdit = p || null;
+    $('prodh').textContent = p ? 'Edit product' : 'New product';
+    $('pname').value = p ? p.name : ''; $('pbefore').value = p && p.before || '';
+    $('perr').hidden = true; $('pdel').hidden = !p || !!p.l.length;
+    $('proddlg').showModal();
+  }
+  $('newprod').onclick = () => editProduct();
+  $('prodform').onsubmit = ev => {
+    ev.preventDefault();
+    const name = cap($('pname').value.trim()), before = Math.round(Number($('pbefore').value.replace(/[₹,\s]/g, '')) * 100) / 100, was = prodEdit;
+    const bad = !name ? 'Enter what you bought.' : products().some(p => (!was || p.id !== was.id) && same(p.name, name)) ? 'You already have a product with this name.' : !(before >= 0) ? 'Enter the amount already paid, or leave it empty.' : '';
+    $('perr').textContent = bad; $('perr').hidden = !bad;
+    if (bad) return;
+    const p = { id: was && !was.loose ? was.id : 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, before };
+    openProd = p.id; $('proddlg').close();
+    saveProduct(p, was);
+  };
+  /* The sheet renames the payments of a product it knows, so here they only need to look the same. */
+  async function saveProduct(p, was) {
+    const old = all, now = S.products;
+    if (was && was.name !== p.name) all = all.map(e => e.category === REPAY && same(e.note, was.name) ? { ...e, note: p.name } : e);
+    /* One known only from its payments is added under its old name first, so that the sheet can rename it. */
+    const first = was && was.loose && was.name !== p.name ? [...now, { ...p, name: was.name }] : null, next = now.some(x => x.id === p.id) ? now.map(x => x.id === p.id ? p : x) : [...now, p];
+    const again = () => saveProduct(p, was);
+    if ((first && !await setup({ products: first }, again)) || !await setup({ products: next }, again)) { all = old; draw(); }
+  }
+  $('pdel').onclick = () => { $('proddlg').close(); setup({ products: S.products.filter(x => x.id !== prodEdit.id) }); };
+  $('products').onclick = ev => {
+    const card = ev.target.closest('.trip'), p = card && products().find(x => x.id === card.querySelector('[data-prod]').dataset.prod), r = ev.target.closest('[data-id]');
+    if (!p) return;
+    if (ev.target.closest('[data-prod]')) { openProd = openProd === p.id ? '' : p.id; drawProducts(); }
+    else if (ev.target.closest('[data-pay]')) openForm(null, { product: p.name });
+    else if (ev.target.closest('[data-pedit]')) editProduct(p);
+    else if (r && !waiting.has(r.dataset.id)) openForm(all.find(e => e.id === r.dataset.id));
+  };
+
   /* ---------- trips ---------- */
   let tripEdit = null;
   function editTrip(t) {
@@ -1211,7 +1290,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   $('w1').setAttribute('d', wave(172, 12)); $('w2').setAttribute('d', wave(187, 10));
   $('cables').innerHTML = [563, 763].map(c => [30, 50, 70, 90].map((g, i) => `<path d="M${c} ${36 + i * 9}L${c - g} 142M${c} ${36 + i * 9}L${c + g} 142"/>`).join('')).join('');
 
-  function use(d) { S = { trips: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind && e.kind !== 'saved'); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
+  function use(d) { S = { trips: [], products: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind && e.kind !== 'saved'); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
   async function boot() {
     try { use(await server('load')); document.body.classList.remove('loading'); $('add').disabled = false; }
     catch (err) { $('delta').textContent = 'Your expenses did not load.'; toast(why(err), 'Try again', boot, true); }

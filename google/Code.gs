@@ -14,14 +14,18 @@ var DEFAULTS = {
   categories: ['Food', 'Commute', 'Groceries', 'Rent', 'Bills', 'Flights', 'Shopping', 'Personal care', 'Health', 'Fun', 'Gifts', 'Deposit', 'Other'],
   budgets: {},
   rentTill: '',
-  trips: []
+  trips: [],
+  products: []
 };
+/* A payment is an expense in this category, with the product's name as its note. */
+var REPAY = 'Loan repayment';
 
 /**
  * Picks a category from the words in a note. The first match wins.
  * The page uses the same list to suggest a category while you type.
  */
 var RULES = [
+  ['Loan repayment', '\\bemi\\b|loan repay'],
   ['Flights', 'flight|airport'],
   ['Rent', '\\brent\\b|verification|documentation'],
   ['Deposit', 'deposit'],
@@ -142,6 +146,7 @@ function saveSettings_(patch) {
     Object.keys(DEFAULTS).forEach(function (k) {
       if (patch[k] === undefined) return;
       if (k === 'trips') { var was = all.trips; all.trips = trips_(patch.trips); moveTrips_(was, all.trips); return; }
+      if (k === 'products') { var had = all.products; all.products = products_(patch.products); moveProducts_(had, all.products); return; }
       if (Array.isArray(DEFAULTS[k])) {
         var seen = {};
         all[k] = patch[k].map(function (v) { return String(v).trim().slice(0, 40); })
@@ -193,6 +198,36 @@ function moveTrips_(was, now) {
   cells.setValues(cells.getValues().map(function (r) {
     var name = unguard_(r[0]);
     return [guard_(('=' + name) in to ? to['=' + name] : name)];
+  }));
+}
+
+/** Things bought on EMI. before: what was paid before the first payment entered here, which no month counts. */
+function products_(list) {
+  var seen = {};
+  return list.map(function (p) {
+    var name = cap_(String(p.name || '').trim().slice(0, 60)), low = name.toLowerCase(), before = Math.round(Number(p.before || 0) * 100) / 100;
+    if (!name) throw new Error('Enter what you bought.');
+    if (seen[low]) throw new Error('You already have ' + name + '.');
+    if (!(before >= 0) || before > 1e9) throw new Error('Check the amount already paid for ' + name + '.');
+    seen[low] = true;
+    return { id: String(p.id).slice(0, 40), name: name, before: before };
+  });
+}
+
+/** A renamed product is renamed in its payments too. */
+function moveProducts_(was, now) {
+  var to = {}, any = false;
+  was.forEach(function (p) {
+    var same = now.filter(function (x) { return x.id === p.id; })[0];
+    if (same && same.name !== p.name) { to['=' + p.name.toLowerCase()] = same.name; any = true; }
+  });
+  if (!any) return;
+  var sh = expenses_(), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  var rows = sh.getRange(2, 4, n, 2).getValues();
+  sh.getRange(2, 5, n, 1).setValues(rows.map(function (r) {
+    var note = unguard_(r[1]), key = '=' + note.toLowerCase();
+    return [guard_(unguard_(r[0]) === REPAY && key in to ? to[key] : note)];
   }));
 }
 
