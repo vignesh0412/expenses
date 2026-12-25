@@ -752,8 +752,9 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     const mine = all.filter(inScope);
     const real = mine.filter(e => !held(e)), byYear = {};
     real.forEach(e => { const y = byYear[e.date.slice(0, 4)] = byYear[e.date.slice(0, 4)] || {}, m = e.date.slice(0, 7); (y[m] = y[m] || []).push(e); });
+    const put = Math.round(mine.filter(held).reduce((t, e) => t + e.amount * 100, 0)) / 100;
     $('alltotal').textContent = inr(sum(real));
-    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.` : 'Nothing recorded yet.';
+    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.${put > 0 ? ` ${inr(put)} of deposits is not counted.` : ''}` : 'Nothing recorded yet.';
     /* trips count in every total, and are shown on their own beside the rest */
     const trips = l => l.filter(e => e.trip), rest = l => l.filter(e => !e.trip);
     $('allsplit').hidden = !trips(real).length;
