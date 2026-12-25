@@ -81,6 +81,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tbl td,.tbl th{padding:9px 0 9px 10px;border-bottom:1px solid var(--line);text-align:right;font-weight:500}
 .tbl th{font-size:14px;color:var(--soft);font-weight:400}
 .tbl :first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+.tbl td+td{white-space:nowrap}#placetbl :first-child{overflow-wrap:break-word}#placetbl td,#placetbl th{padding-left:8px}
 .tbl .sum td{font-weight:700}
 #pace{display:block;width:100%;height:210px;margin-top:12px;touch-action:pan-y}
 #pace text{font-size:13px;fill:var(--soft)}#pace .now{fill:var(--ink);font-weight:600}
@@ -572,7 +573,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = '8c7621d4b94b';
+  const VERSION = 'f8a88de492fc';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -918,8 +919,9 @@ header{padding-top:env(safe-area-inset-top)}
     const mine = all.filter(inScope);
     const real = mine.filter(e => !held(e)), byYear = {};
     real.forEach(e => { const y = byYear[e.date.slice(0, 4)] = byYear[e.date.slice(0, 4)] || {}, m = e.date.slice(0, 7); (y[m] = y[m] || []).push(e); });
+    const put = Math.round(mine.filter(held).reduce((t, e) => t + e.amount * 100, 0)) / 100;
     $('alltotal').textContent = inr(sum(real));
-    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.` : 'Nothing recorded yet.';
+    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.${put > 0 ? ` ${inr(put)} of deposits is not counted.` : ''}` : 'Nothing recorded yet.';
     /* trips count in every total, and are shown on their own beside the rest */
     const trips = l => l.filter(e => e.trip), rest = l => l.filter(e => !e.trip);
     $('allsplit').hidden = !trips(real).length;
