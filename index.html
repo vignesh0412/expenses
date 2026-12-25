@@ -271,7 +271,7 @@ header{padding-top:env(safe-area-inset-top)}
   </div>
   <div class="grid" id="insights" hidden>
     <div class="side">
-      <section><h2>Total expenses</h2><p class="big" id="alltotal"></p><p id="allsince"></p><div id="years" style="margin-top:10px"></div></section>
+      <section><h2>Total expenses</h2><p class="big" id="alltotal"></p><p id="allsince"></p><table class="tbl" id="allsplit"></table><div id="years" style="margin-top:10px"></div></section>
       <section><h2>What stands out</h2><ul class="facts" id="facts"></ul></section>
       <section><div class="top"><h2>Budget and forecast</h2><button class="link" id="setbudget">Set budget</button></div><div id="budget"></div></section>
       <section><h2>Everyday spending so far</h2><p class="aside">Leaves out rent, bills, flights, trips and loan repayments.</p><svg id="pace" role="img" aria-label="Running total by day against the month before"></svg></section>
@@ -572,7 +572,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = '9b83d138b998';
+  const VERSION = '8c7621d4b94b';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -919,10 +919,14 @@ header{padding-top:env(safe-area-inset-top)}
     const real = mine.filter(e => !held(e)), byYear = {};
     real.forEach(e => { const y = byYear[e.date.slice(0, 4)] = byYear[e.date.slice(0, 4)] || {}, m = e.date.slice(0, 7); (y[m] = y[m] || []).push(e); });
     $('alltotal').textContent = inr(sum(real));
-    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ' in ' + scope : ''}.` : 'Nothing recorded yet.';
+    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.` : 'Nothing recorded yet.';
+    /* trips count in every total, and are shown on their own beside the rest */
+    const trips = l => l.filter(e => e.trip), rest = l => l.filter(e => !e.trip);
+    $('allsplit').hidden = !trips(real).length;
+    $('allsplit').innerHTML = table(['', 'Total'], [['Without trips', inr(sum(rest(real)))], ['Trips', inr(sum(trips(real)))], ['All expenses', inr(sum(real))]], true);
     $('years').innerHTML = Object.keys(byYear).sort().reverse().map(y => {
       const ms = Object.keys(byYear[y]).sort().reverse(), on = openYear === y, name = m => say(m, { month: 'long' });
-      return `<div class="trip"><button data-year="${y}" aria-expanded="${on}"><b>${y}</b><strong>${inr(sum(ms.flatMap(m => byYear[y][m])))}</strong><small>${ms.length > 1 ? `${name(ms[ms.length - 1])} to ${name(ms[0])}` : name(ms[0])}</small></button>${on ? `<div class="more"><table class="tbl" style="margin-top:0">${table(['Month', 'Expenses'], ms.map(m => [name(m), inr(sum(byYear[y][m]))]))}</table></div>` : ''}</div>`;
+      return `<div class="trip"><button data-year="${y}" aria-expanded="${on}"><b>${y}</b><strong>${inr(sum(ms.flatMap(m => byYear[y][m])))}</strong><small>${ms.length > 1 ? `${name(ms[ms.length - 1])} to ${name(ms[0])}` : name(ms[0])}</small></button>${on ? `<div class="more"><table class="tbl" style="margin-top:0">${ms.some(m => trips(byYear[y][m]).length) ? table(['Month', 'Without trips', 'Trips', 'Total'], ms.map(m => [say(m, { month: 'short' }), whole(sum(rest(byYear[y][m]))), whole(sum(trips(byYear[y][m]))), whole(sum(byYear[y][m]))])) : table(['Month', 'Expenses'], ms.map(m => [name(m), inr(sum(byYear[y][m]))]))}</table></div>` : ''}</div>`;
     }).join('');
   }
 
@@ -965,8 +969,8 @@ header{padding-top:env(safe-area-inset-top)}
     /* like for like: the same days of the month before */
     const old = mine.filter(e => e.date.startsWith(prevM) && (!live || +e.date.slice(8) <= upto)), pn = say(prevM, { month: 'short' });
     const span = live ? `1 to ${Math.min(upto, lastDay(prevM))} ${pn}` : pn;
-    const cat = (l, c) => sum(l.filter(e => e.category === c));
-    const moves = [...new Set([...list, ...old].filter(e => !held(e)).map(e => e.category))].map(c => [c, cat(list, c), cat(old, c)]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2]));
+    const kindOf = e => e.trip ? 'Trips' : e.category, cat = (l, c) => sum(l.filter(e => kindOf(e) === c));
+    const moves = [...new Set([...list, ...old].filter(e => !held(e)).map(kindOf))].map(c => [c, cat(list, c), cat(old, c)]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2]));
     const signed = n => n === 0 ? 'no change' : (n > 0 ? '+' : '\u2212') + inr(Math.round(Math.abs(n) * 100) / 100);
     $('vs').textContent = `${say(month, { month: 'long' })}${live ? ' so far' : ''}, compared with ${span}.`;
     $('moves').innerHTML = table(['Category', 'Spent', 'Change'], moves.map(([c, a, b]) => [c, inr(a), signed(a - b)]));
@@ -1004,9 +1008,9 @@ header{padding-top:env(safe-area-inset-top)}
     $('placetbl').innerHTML = table(['Location', 'Days with spending', 'Everyday per day', 'Total'], places);
 
     /* sentences */
-    const facts = [], main = moves.filter(([c]) => list.some(e => e.category === c && everyday(e))).sort((a, b) => b[1] - a[1])[0];
+    const facts = [], main = moves.filter(([c]) => list.some(e => kindOf(e) === c && everyday(e))).sort((a, b) => b[1] - a[1])[0];
     if (main && dailySum) facts.push(`${main[0]} is your biggest everyday cost: ${inr(main[1])}, or ${Math.round(main[1] / dailySum * 100)}% of everyday spending.`);
-    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights', REPAY].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights', 'Trips', REPAY].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
     if (rise) facts.push(`${rise[0]} is up ${inr(Math.round((rise[1] - rise[2]) * 100) / 100)} on ${span}.`);
     const wkend = (got[5] + got[6]) / Math.max(1, seen[5] + seen[6]), wkday = got.slice(0, 5).reduce((a, b) => a + b, 0) / Math.max(1, seen.slice(0, 5).reduce((a, b) => a + b, 0));
     if (L.days >= 14 && wkday && wkend) facts.push(`Since you started, a weekend day costs ${whole(wkend)} on average and a weekday ${whole(wkday)}.`);
