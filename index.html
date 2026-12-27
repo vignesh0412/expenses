@@ -575,7 +575,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = '62d8e5aebcd7';
+  const VERSION = 'cf894d2993ee';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -1130,7 +1130,7 @@ header{padding-top:env(safe-area-inset-top)}
     $('note').value = e ? e.note : product || '';
     $('date').value = e ? e.date : today();
     $('date').dataset.auto = e ? '' : '1';
-    $('loc').innerHTML = options(S.locations, e ? e.location : here());
+    $('loc').innerHTML = options(S.locations, e && e.location || here());
     const pick = e ? e.trip || '' : from ? from.trip || '' : (onTrip() || {}).name || '';
     $('trip').innerHTML = '<option value="">Not part of a trip</option>' + S.trips.slice().sort((a, b) => b.from.localeCompare(a.from)).map(t => `<option value="${esc(t.name)}"${t.name === pick ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
     $('tripbox').hidden = !S.trips.length;

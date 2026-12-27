@@ -309,7 +309,7 @@ function readExpenses_() {
     return {
       id: String(r[0]), date: toDay_(r[1], tz), amount: toAmount_(r[2]),
       category: unguard_(r[3]) || 'Other', note: unguard_(r[4]),
-      location: unguard_(r[5]) || DEFAULTS.current, trip: unguard_(r[7]),
+      location: repay_(unguard_(r[3]), r[7], r[8]) ? '' : unguard_(r[5]) || DEFAULTS.current, trip: unguard_(r[7]),
       kind: unguard_(r[8]), person: unguard_(r[9])
     };
   }).filter(function (e) { return e.id && e.date && e.amount; });
@@ -372,6 +372,9 @@ function locked_(fn) {
 /** Names and notes start with a capital letter. */
 function cap_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+/** A loan repayment belongs to no location. */
+function repay_(category, trip, kind) { return category === REPAY && !trip && !kind; }
+
 function check_(e) {
   var amount = Math.round(Number(e.amount) * 100) / 100;
   if (!amount || Math.abs(amount) > 1e9) throw new Error('Enter an amount.');
@@ -380,10 +383,11 @@ function check_(e) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) throw new Error('Choose a date.');
   if (!/^[\w-]{4,64}$/.test(e.id)) throw new Error('This expense has no valid id.');
   var text = function (v, max) { return String(v || '').trim().slice(0, max); };
-  if (!text(e.location, 40)) throw new Error('Choose a location.');
+  var free = repay_(text(e.category, 40), text(e.trip, 60), e.kind);
+  if (!free && !text(e.location, 40)) throw new Error('Choose a location.');
   return {
     id: e.id, date: e.date, amount: amount, category: text(e.category, 40) || 'Other',
-    note: cap_(text(e.note, 200)), location: text(e.location, 40), trip: text(e.trip, 60),
+    note: cap_(text(e.note, 200)), location: free ? '' : text(e.location, 40), trip: text(e.trip, 60),
     kind: e.kind || '', person: cap_(text(e.person, 60))
   };
 }

@@ -963,7 +963,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     $('note').value = e ? e.note : product || '';
     $('date').value = e ? e.date : today();
     $('date').dataset.auto = e ? '' : '1';
-    $('loc').innerHTML = options(S.locations, e ? e.location : here());
+    $('loc').innerHTML = options(S.locations, e && e.location || here());
     const pick = e ? e.trip || '' : from ? from.trip || '' : (onTrip() || {}).name || '';
     $('trip').innerHTML = '<option value="">Not part of a trip</option>' + S.trips.slice().sort((a, b) => b.from.localeCompare(a.from)).map(t => `<option value="${esc(t.name)}"${t.name === pick ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
     $('tripbox').hidden = !S.trips.length;
