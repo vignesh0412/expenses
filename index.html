@@ -81,6 +81,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tbl td,.tbl th{padding:9px 0 9px 10px;border-bottom:1px solid var(--line);text-align:right;font-weight:500}
 .tbl th{font-size:14px;color:var(--soft);font-weight:400}
 .tbl :first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+#form:has([name=cat][value="Loan repayment"]:checked) :is(.where,#tripbox,#tripnote){display:none}
 .tbl td+td{white-space:nowrap}#placetbl :first-child{overflow-wrap:break-word}#placetbl td,#placetbl th{padding-left:8px}
 .tbl .sum td{font-weight:700}
 #pace{display:block;width:100%;height:210px;margin-top:12px;touch-action:pan-y}
@@ -249,6 +250,7 @@ header{padding-top:env(safe-area-inset-top)}
     <div class="share" id="share"></div>
     <p class="aside" id="held" hidden></p>
     <p class="aside" id="tripshare" hidden></p>
+    <p class="aside" id="emishare" hidden></p>
     <p class="aside" id="leftnote" hidden></p>
   </section>
   <button id="tripnow" hidden></button>
@@ -573,7 +575,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = 'f8a88de492fc';
+  const VERSION = '62d8e5aebcd7';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -618,10 +620,11 @@ header{padding-top:env(safe-area-inset-top)}
   let openTrip = '';
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-  const inScope = e => !scope || same(e.location, scope);
+  /* Loan repayments belong to no location, whatever the sheet holds for them. */
+  const inScope = e => !scope || !repay(e) && same(e.location, scope);
   /* A location keeps its colour everywhere: it comes from its position in the list. */
   const color = p => { const i = S.locations.findIndex(l => same(l, p)); return 'var(--l' + (i < 0 || i > 5 ? 6 : i) + ')'; };
-  const byPlace = l => { const g = {}; l.forEach(e => { const p = S.locations.find(x => same(x, e.location)) || e.location; (g[p] = g[p] || []).push(e); }); return g; };
+  const byPlace = l => { const g = {}; l.filter(e => !repay(e)).forEach(e => { const p = S.locations.find(x => same(x, e.location)) || e.location; (g[p] = g[p] || []).push(e); }); return g; };
 
   const wave = (y, a) => { let d = `M-120 ${y}`; for (let x = -120; x < 1440; x += 120) d += `q30 ${-a} 60 0t60 0`; return d + 'V215H-120z'; };
   const hillsArt = $('hills').innerHTML;
@@ -693,6 +696,9 @@ header{padding-top:env(safe-area-inset-top)}
     const went = mine.filter(e => e.trip && !held(e));
     $('tripshare').hidden = !went.length;
     $('tripshare').textContent = `${inr(sum(went))} of this month was for ${[...new Set(went.map(e => e.trip))].join(' and ')}.`;
+    const emi = mine.filter(repay), placed = t - sum(emi);
+    $('emishare').hidden = !emi.length;
+    $('emishare').textContent = `${inr(sum(emi))} of this month was loan repayment, which is not part of any location.`;
     const pot = purse(month);
 
     $('leftnote').hidden = !pot.income;
@@ -703,7 +709,7 @@ header{padding-top:env(safe-area-inset-top)}
     const groups = byPlace(mine);
     const spots = [...new Set([...S.locations.filter(p => groups[p] || same(p, S.current) || p === scope), ...Object.keys(groups)])];
     $('two').innerHTML = spots.map(p => `<button data-scope="${esc(p)}" style="--c:${color(p)}" aria-pressed="${scope === p}"><small><span class="dot"></span>${esc(p)}</small><strong>${inr(sum(groups[p] || []))}</strong></button>`).join('');
-    $('share').innerHTML = spots.map(p => `<i style="--c:${color(p)}" data-w="${t > 0 ? Math.max(0, sum(groups[p] || []) / t * 100) : 0}"></i>`).join('');
+    $('share').innerHTML = spots.map(p => `<i style="--c:${color(p)}" data-w="${placed > 0 ? Math.max(0, sum(groups[p] || []) / placed * 100) : 0}"></i>`).join('');
     grow($('share'), 'width');
     drawMonths();
     const list = mine.filter(inScope), name = scope ? ' in ' + scope : '';
@@ -732,7 +738,7 @@ header{padding-top:env(safe-area-inset-top)}
     const now = today().slice(0, 7), end = month > shift(now, -6) && month <= now ? now : month;
     const ms = [-5, -4, -3, -2, -1, 0].map(n => shift(end, n)).map(m => {
       const l = all.filter(e => e.date.startsWith(m));
-      return { m, g: Object.entries(byPlace(l)).map(([p, v]) => [p, sum(v)]).filter(x => x[1]).sort((a, b) => S.locations.indexOf(b[0]) - S.locations.indexOf(a[0])), t: sum(l) };
+      return { m, g: [...Object.entries(byPlace(l)), [REPAY, l.filter(repay)]].map(([p, v]) => [p, sum(v)]).filter(x => x[1]).sort((a, b) => S.locations.indexOf(b[0]) - S.locations.indexOf(a[0])), t: sum(l) };
     });
     const max = Math.max(1, ...ms.map(x => x.t));
     $('cols').innerHTML = ms.map(x => {
@@ -744,7 +750,7 @@ header{padding-top:env(safe-area-inset-top)}
     grow($('cols'), 'height');
   }
 
-  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}</strong><small><span class="dot" style="--c:${color(e.location)}"></span>${esc([e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
+  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}</strong><small><span class="dot" style="--c:${color(repay(e) ? REPAY : e.location)}"></span>${esc([repay(e) ? '' : e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
 
   function drawTrips() {
     const now = today();
@@ -880,7 +886,7 @@ header{padding-top:env(safe-area-inset-top)}
     const q = $('q').value.trim().toLowerCase();
     drawSpan(q);
     let rows = list;
-    if (q) rows = all.filter(e => inScope(e) && e.date.startsWith(spanAt) && [e.note, e.category, e.location, e.trip || '', String(e.amount)].join(' ').toLowerCase().includes(q));
+    if (q) rows = all.filter(e => inScope(e) && e.date.startsWith(spanAt) && [e.note, e.category, repay(e) ? '' : e.location, e.trip || '', String(e.amount)].join(' ').toLowerCase().includes(q));
     const at = new Map(all.map((e, i) => [e.id, i]));
     rows = rows.slice().sort((a, b) => b.date.localeCompare(a.date) || at.get(b.id) - at.get(a.id));
     $('listh').textContent = q ? `${rows.length} found, ${inr(sum(rows))}` : 'Expenses' + name;
@@ -921,7 +927,7 @@ header{padding-top:env(safe-area-inset-top)}
     real.forEach(e => { const y = byYear[e.date.slice(0, 4)] = byYear[e.date.slice(0, 4)] || {}, m = e.date.slice(0, 7); (y[m] = y[m] || []).push(e); });
     const put = Math.round(mine.filter(held).reduce((t, e) => t + e.amount * 100, 0)) / 100;
     $('alltotal').textContent = inr(sum(real));
-    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. All locations together: ${inr(sum(all))}` : ''}.${put > 0 ? ` ${inr(put)} of deposits is not counted.` : ''}` : 'Nothing recorded yet.';
+    $('allsince').textContent = real.length ? `spent since ${say(first(real), { day: 'numeric', month: 'long', year: 'numeric' })}${scope ? ` in ${scope}. Everything together: ${inr(sum(all))}` : ''}.${put > 0 ? ` ${inr(put)} of deposits is not counted.` : ''}` : 'Nothing recorded yet.';
     /* trips count in every total, and are shown on their own beside the rest */
     const trips = l => l.filter(e => e.trip), rest = l => l.filter(e => !e.trip);
     $('allsplit').hidden = !trips(real).length;
@@ -1173,7 +1179,7 @@ header{padding-top:env(safe-area-inset-top)}
     const e = {
       id: editing ? editing.id : newId(),
       date: $('date').dataset.auto ? today() : $('date').value, amount: Math.round(amount * 100) / 100 * ($('sign').getAttribute('aria-pressed') === 'true' ? -1 : 1), category: pickedCat(), note: cap($('note').value.trim()),
-      location: $('loc').value, trip: $('trip').value, kind: '', person: ''
+      location: $('loc').value, trip: pickedCat() === REPAY ? '' : $('trip').value, kind: '', person: ''
     };
     const old = editing;
     month = e.date.slice(0, 7); fresh = e.id;
@@ -1274,7 +1280,7 @@ header{padding-top:env(safe-area-inset-top)}
     $('repaid').textContent = list.length ? `${inr(add(list.map(p => ({ amount: p.paid }))))} paid till now. Payments count in the month you pay them.` : 'Add something you bought on EMI to see how much you have paid till now. Payments count in the month you pay them.';
     $('products').innerHTML = list.map(p => {
       const on = openProd === p.id, n = p.l.length;
-      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small></button>${on ? `<div class="more">${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${esc([e.amount < 0 ? 'Money back' : '', e.location].filter(Boolean).join(', '))}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
+      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small></button>${on ? `<div class="more">${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${e.amount < 0 ? 'Money back' : ''}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
     }).join('');
     fresh = '';
   }
