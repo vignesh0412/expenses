@@ -699,7 +699,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = '35c9a64e387e';
+  const VERSION = 'a4996aeb4d0a';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -727,6 +727,9 @@ header{padding-top:env(safe-area-inset-top)}
   /* A deposit comes back, so it is listed but left out of every total. */
   /* A payment is an expense in this category, with the product's name as its note. */
   const REPAY = 'Loan repayment', repay = e => e.category === REPAY && !e.trip;
+  /* A payment goes by its product: "Pixel 11 Pro EMI", "Edu loan EMI". */
+  const emiName = e => { const n = e.note.trim(), p = S.products.find(x => same(x.name, n)); return !n ? REPAY : /\bemi$/i.test(n) ? cap(n) : (p ? p.name : cap(n)) + ' EMI'; };
+  const goesTo = e => repay(e) ? emiName(e) : e.category;
   const held = e => e.category === 'Deposit';
   const sum = a => Math.round(a.filter(e => !held(e)).reduce((t, e) => t + e.amount * 100, 0)) / 100;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -912,12 +915,12 @@ header{padding-top:env(safe-area-inset-top)}
   const replay = root => { stage = performance.now(); root.querySelectorAll('section,.big').forEach(n => { n._come = n._seen = false; coming.unobserve(n); }); look(); };
   let looking = 0;
   new MutationObserver(() => { if (!looking) looking = requestAnimationFrame(() => { looking = 0; look(); }); }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['class'] });
-  /* Battery: with no touch or scroll for 12 seconds the screen goes still, so the display can slow right down. Below 20% it stays still. */
+  /* Battery: with no touch or scroll for 7 seconds the screen goes still, so the display can slow right down. Below 20% it stays still. */
   let low = false, idleTimer;
   const wake = () => {
     clearTimeout(idleTimer);
     document.body.classList.toggle('idle', low);
-    if (!low) idleTimer = setTimeout(() => document.body.classList.add('idle'), 12e3);
+    if (!low) idleTimer = setTimeout(() => document.body.classList.add('idle'), 7e3);
   };
   ['pointerdown', 'pointermove', 'scroll', 'keydown', 'touchmove'].forEach(k => addEventListener(k, wake, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) document.body.classList.add('idle'); else wake(); });
@@ -967,7 +970,7 @@ header{padding-top:env(safe-area-inset-top)}
     drawMonths();
     const list = mine.filter(inScope), name = scope ? ' in ' + scope : '';
     $('cath').textContent = 'Where it went' + name;
-    bars($('cats'), list, 'category', scope ? color(scope) : 'var(--soft)');
+    bars($('cats'), list, goesTo, scope ? color(scope) : 'var(--soft)');
     drawList(list, name);
     if (view === 'insights') drawInsights(list);
     if (view === 'trips') drawTrips();
@@ -976,10 +979,10 @@ header{padding-top:env(safe-area-inset-top)}
 
   function bars(el, list, key, fill) {
     const g = {};
-    list.filter(e => !held(e)).forEach(e => (g[e[key]] = g[e[key]] || []).push(e));
+    list.filter(e => !held(e)).forEach(e => { const k = key(e); (g[k] = g[k] || []).push(e); });
     const rows = Object.entries(g).map(([k, v]) => [k, sum(v)]).sort((a, b) => b[1] - a[1]);
     el.style.setProperty('--bars', fill);
-    el.innerHTML = rows.map(([k, v]) => `<div>${key === 'category' ? cic(k) : ''}<b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
+    el.innerHTML = rows.map(([k, v]) => `<div>${cic(repay(g[k][0]) ? REPAY : g[k][0].category)}<b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
     grow(el, 'width');
   }
   /* Bars and columns grow when they come into view. */
@@ -1018,7 +1021,7 @@ header{padding-top:env(safe-area-inset-top)}
       return `<div class="trip"><button data-trip="${esc(t.id)}" aria-expanded="${open}"><b>${esc(t.name)}</b><strong>${inr(cost)}</strong><small>${esc([when, t.place].filter(Boolean).join(', '))}</small><small>${t.from > now ? 'Not started' : t.to >= now ? 'On now' : whole(cost / days) + ' a day'}</small></button>${open ? `<div class="more"><div class="cats"></div>${months.length ? `<small>Counted in ${months.map(([m, v]) => `${say(m, { month: 'long', year: 'numeric' })}: ${inr(sum(v))}`).join(', ')}.</small>` : ''}<div>${l.map(e => rowOf(e, true)).join('')}</div><button class="go" data-tadd>Add to this trip</button><button class="alt" data-tedit>Edit trip</button></div>` : ''}</div>`;
     }).join('') || '<p class="none">No trips yet. Make one to see what it cost you. Its expenses still count in their month.</p>';
     const t = S.trips.find(x => x.id === openTrip), box = document.querySelector('.trip .cats');
-    if (t && box) { bars(box, all.filter(e => e.trip === t.name), 'category', 'var(--home)'); if (!box.querySelector('p')) box.innerHTML = '<span class="f">Nothing added to this trip yet.</span>'; }
+    if (t && box) { bars(box, all.filter(e => e.trip === t.name), goesTo, 'var(--home)'); if (!box.querySelector('p')) box.innerHTML = '<span class="f">Nothing added to this trip yet.</span>'; }
     fresh = '';
   }
 
@@ -1234,7 +1237,7 @@ header{padding-top:env(safe-area-inset-top)}
     /* like for like: the same days of the month before */
     const old = mine.filter(e => e.date.startsWith(prevM) && (!live || +e.date.slice(8) <= upto)), pn = say(prevM, { month: 'short' });
     const span = live ? `1 to ${Math.min(upto, lastDay(prevM))} ${pn}` : pn;
-    const kindOf = e => e.trip ? 'Trips' : e.category, cat = (l, c) => sum(l.filter(e => kindOf(e) === c));
+    const kindOf = e => e.trip ? 'Trips' : goesTo(e), emis = new Set([...list, ...old].filter(repay).map(goesTo)), cat = (l, c) => sum(l.filter(e => kindOf(e) === c));
     const moves = [...new Set([...list, ...old].filter(e => !held(e)).map(kindOf))].map(c => [c, cat(list, c), cat(old, c)]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2]));
     const signed = n => n === 0 ? 'no change' : (n > 0 ? '+' : '\u2212') + inr(Math.round(Math.abs(n) * 100) / 100);
     $('vs').textContent = `${say(month, { month: 'long' })}${live ? ' so far' : ''}, compared with ${span}.`;
@@ -1275,7 +1278,7 @@ header{padding-top:env(safe-area-inset-top)}
     /* sentences */
     const facts = [], main = moves.filter(([c]) => list.some(e => kindOf(e) === c && everyday(e))).sort((a, b) => b[1] - a[1])[0];
     if (main && dailySum) facts.push(`${main[0]} is your biggest everyday cost: ${inr(main[1])}, or ${Math.round(main[1] / dailySum * 100)}% of everyday spending.`);
-    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights', 'Trips', REPAY].includes(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+    const rise = moves.filter(([c, a, b]) => b > 0 && a > b && !['Rent', 'Bills', 'Flights', 'Trips'].includes(c) && !emis.has(c)).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
     if (rise) facts.push(`${rise[0]} is up ${inr(Math.round((rise[1] - rise[2]) * 100) / 100)} on ${span}.`);
     const wkend = (got[5] + got[6]) / Math.max(1, seen[5] + seen[6]), wkday = got.slice(0, 5).reduce((a, b) => a + b, 0) / Math.max(1, seen.slice(0, 5).reduce((a, b) => a + b, 0));
     if (L.days >= 14 && wkday && wkend) facts.push(`Since you started, a weekend day costs ${whole(wkend)} on average and a weekday ${whole(wkday)}.`);
