@@ -15,10 +15,13 @@ var DEFAULTS = {
   budgets: {},
   rentTill: '',
   trips: [],
-  products: []
+  products: [],
+  reminders: [],
+  skips: {}
 };
 /* A payment is an expense in this category, with the product's name as its note. */
 var REPAY = 'Loan repayment';
+var REPEATS = ['once', 'week', 'month', 'quarter', 'half', 'year'];
 
 /**
  * Picks a category from the words in a note. The first match wins.
@@ -57,6 +60,7 @@ function load() { owner_(); return load_(); }
 function saveExpense(e) { owner_(); return saveExpense_(e); }
 function deleteExpenses(ids) { owner_(); return deleteExpenses_(ids); }
 function saveSettings(patch) { owner_(); return saveSettings_(patch); }
+function backup(again) { owner_(); return backup_(again); }
 function importPreview(url) { owner_(); return importPreview_(url); }
 function importRows(opts) { owner_(); return importRows_(opts); }
 
@@ -94,7 +98,7 @@ function doPost(e) {
     if (!key || typeof ask.key !== 'string' || hash_(ask.key) !== hash_(key)) {
       out = { denied: true };
     } else {
-      var can = { load: load_, saveExpense: saveExpense_, deleteExpenses: deleteExpenses_, saveSettings: saveSettings_ };
+      var can = { load: load_, saveExpense: saveExpense_, deleteExpenses: deleteExpenses_, saveSettings: saveSettings_, backup: backup_ };
       if (!Object.prototype.hasOwnProperty.call(can, ask.name)) throw new Error('The phone app cannot do that.');
       out = { ok: can[ask.name](ask.arg) };
     }
@@ -107,7 +111,7 @@ function doPost(e) {
 /* ---------- the work itself ---------- */
 
 function load_() {
-  return { settings: readSettings_(), rules: RULES, expenses: readExpenses_(), sheetUrl: book_().getUrl() };
+  return { settings: readSettings_(), rules: RULES, expenses: readExpenses_(), sheetUrl: book_().getUrl(), backup: lastBackup_() };
 }
 
 /** Adds the expense, or replaces the one with the same id. Safe to retry. */
@@ -147,6 +151,7 @@ function saveSettings_(patch) {
       if (patch[k] === undefined) return;
       if (k === 'trips') { var was = all.trips; all.trips = trips_(patch.trips); moveTrips_(was, all.trips); return; }
       if (k === 'products') { var had = all.products; all.products = products_(patch.products); moveProducts_(had, all.products); return; }
+      if (k === 'reminders') { all.reminders = reminders_(patch.reminders); return; }
       if (Array.isArray(DEFAULTS[k])) {
         var seen = {};
         all[k] = patch[k].map(function (v) { return String(v).trim().slice(0, 40); })
@@ -205,12 +210,13 @@ function moveTrips_(was, now) {
 function products_(list) {
   var seen = {};
   return list.map(function (p) {
-    var name = cap_(String(p.name || '').trim().slice(0, 60)), low = name.toLowerCase(), before = Math.round(Number(p.before || 0) * 100) / 100;
+    var name = cap_(String(p.name || '').trim().slice(0, 60)), low = name.toLowerCase(), before = Math.round(Number(p.before || 0) * 100) / 100, count = Number(p.count || 0);
     if (!name) throw new Error('Enter what you bought.');
     if (seen[low]) throw new Error('You already have ' + name + '.');
     if (!(before >= 0) || before > 1e9) throw new Error('Check the amount already paid for ' + name + '.');
+    if (count % 1 || count < 0 || count > 600) throw new Error('Check the number of instalments of ' + name + '.');
     seen[low] = true;
-    return { id: String(p.id).slice(0, 40), name: name, before: before };
+    return { id: String(p.id).slice(0, 40), name: name, before: before, count: count };
   });
 }
 
@@ -229,6 +235,75 @@ function moveProducts_(was, now) {
     var note = unguard_(r[1]), key = '=' + note.toLowerCase();
     return [guard_(unguard_(r[0]) === REPAY && key in to ? to[key] : note)];
   }));
+}
+
+/** A reminder: {id, name, amount, every, from, days, done}. days holds dates for 'month' and weekdays (0 is Sunday) for 'week'. done: handled up to this day. */
+function reminders_(list) {
+  var day = /^\d{4}-\d{2}-\d{2}$/;
+  return list.map(function (r) {
+    var name = cap_(String(r.name || '').trim().slice(0, 60)), amount = Math.round(Number(r.amount || 0) * 100) / 100;
+    if (!name) throw new Error('Enter what the reminder is for.');
+    if (!(amount >= 0) || amount > 1e9) throw new Error('Check the amount of ' + name + '.');
+    if (REPEATS.indexOf(r.every) < 0 || !day.test(r.from)) throw new Error('Choose when to be reminded of ' + name + '.');
+    var low = r.every === 'week' ? 0 : 1, high = r.every === 'week' ? 6 : 31, picks = r.every === 'week' || r.every === 'month';
+    var days = picks ? (r.days || []).map(Number).filter(function (d, i, a) { return d % 1 === 0 && d >= low && d <= high && a.indexOf(d) === i; }).sort(function (a, b) { return a - b; }) : [];
+    if (picks && !days.length) throw new Error('Choose the days for ' + name + '.');
+    return { id: String(r.id).slice(0, 40), name: name, amount: amount, every: r.every, from: r.from, days: days, done: day.test(r.done) ? r.done : '' };
+  });
+}
+
+/* ---------- the backup: one file, with a tab for each day kept ---------- */
+
+function lastBackup_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('BACKUP_ID');
+  return { day: props.getProperty('BACKUP_DAY') || '', url: id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : '' };
+}
+
+/** Copies the expenses and settings into the backup file, once a day. again: replaces today's copy. */
+function backup_(again) {
+  return locked_(function () {
+    var props = PropertiesService.getScriptProperties(), tz = book_().getSpreadsheetTimeZone(), now = new Date();
+    var day = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), name = Utilities.formatDate(now, tz, 'd MMM yyyy');
+    if (!again && props.getProperty('BACKUP_DAY') === day) return lastBackup_();
+    if (!readExpenses_().length) throw new Error('There are no expenses to back up.');
+    var id = props.getProperty('BACKUP_ID'), file, blank;
+    if (id) {
+      try { file = SpreadsheetApp.openById(id); }
+      catch (err) { throw new Error('The backup file could not be opened. If you deleted it, restore it from the bin in Google Drive.'); }
+    } else {
+      file = SpreadsheetApp.create('Expense tracker backup');
+      file.setSpreadsheetTimeZone(tz);
+      blank = file.getSheets()[0];
+      props.setProperty('BACKUP_ID', file.getId());
+    }
+    var copy = expenses_().copyTo(file), was = file.getSheetByName(name);
+    if (was) file.deleteSheet(was);
+    if (blank) file.deleteSheet(blank);
+    copy.setName(name);
+    /* The settings sit to the right of the expenses, after an empty column. */
+    var all = readSettings_(), rows = [['Setting', 'Value']].concat(Object.keys(all).map(function (k) { return [k, JSON.stringify(all[k])]; }));
+    var need = HEAD.length + 3 - copy.getMaxColumns();
+    if (need > 0) copy.insertColumnsAfter(copy.getMaxColumns(), need);
+    copy.getRange(1, HEAD.length + 2, rows.length, 2).setNumberFormat('@').setValues(rows);
+    file.setActiveSheet(copy);
+    file.moveActiveSheet(1);
+    tidyBackup_(file, tz);
+    props.setProperty('BACKUP_DAY', day);
+    return lastBackup_();
+  });
+}
+
+/** Keeps the last 7 copies, and the last copy of each month for two years. Tabs that are not copies stay. */
+function tidyBackup_(file, tz) {
+  var months = {}, n = 0;
+  file.getSheets().map(function (sh) { return { sh: sh, day: toDay_(sh.getName(), tz) }; })
+    .filter(function (x) { return x.day; })
+    .sort(function (a, b) { return a.day < b.day ? 1 : -1; })
+    .forEach(function (x, i) {
+      var m = x.day.slice(0, 7), first = !months[m];
+      if (first) { months[m] = true; n++; }
+      if (i >= 7 && !(first && n <= 24)) file.deleteSheet(x.sh);
+    });
 }
 
 /** Lists the expense tables found in another sheet, with a count and total to check against. */

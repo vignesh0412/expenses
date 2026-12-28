@@ -285,6 +285,10 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 :is(.art,.cic):not(.live) *,:is(.share,.cats,.meter,.cols):not(.live) i::after,#road:not(.live) *,#pace:not(.live) .ping,.busy main *,.busy main *::after,.busy #road *{animation-play-state:paused!important}
 /* battery: everything rests a few seconds after the last touch, and in low battery */
 .idle :is(.hero,main,#road) *,.idle :is(.hero,main,#road) *::before,.idle :is(.hero,main,#road) *::after{animation-play-state:paused!important}
+/* reminders */
+.rem .pair{margin:2px 0 12px}.rem .alt{min-height:46px;border-radius:12px}.rem.now .row small{color:var(--bad);font-weight:600}.rem .f{margin:0 0 10px}
+.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dates span{justify-content:center;padding:0}
+.trip>.meter{margin:0 18px 16px;background:var(--line);height:8px}
 dialog .art *{animation-play-state:running!important}
 /* the street at the end of the page */
 #road{position:relative;height:190px;overflow:hidden;margin-top:-40px;pointer-events:none}
@@ -375,6 +379,7 @@ header{padding-top:env(safe-area-inset-top)}
   <div class="tabs nav" role="group" aria-label="View"><button id="tab-overview" aria-pressed="true"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="k-grow" d="M5 20v-7"/><path class="k-grow" style="--d:-.4s" d="M12 20V5"/><path class="k-grow" style="--d:-.9s" d="M19 20v-10"/></svg></span>Overview</button><button id="tab-insights" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-beat"><path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0v0h-7z"/></g></svg></span>Insights</button><button id="tab-trips" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-swing" style="--o:50% 50%;--a:-8deg;--b:10deg"><path d="M21 4L3 11l6 3 3 6 9-16zM9 14l5-4"/></g></svg></span>Trips</button><button id="tab-money" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h10"/><circle class="k-beat" cx="16" cy="14" r="1.500"/></svg></span>Money</button></div>
   <div class="grid" id="overview">
     <div class="side">
+      <section id="remsec"><div class="top"><h2>Reminders</h2><button class="link" id="newrem">Add reminder</button></div><div id="rems"></div></section>
       <section><h2>Last six months</h2><div class="cols" id="cols"></div><div class="names" id="names"></div><div class="key" id="key"></div></section>
       <section><h2 id="cath">Where it went</h2><div class="cats" id="cats"></div></section>
     </div>
@@ -490,11 +495,27 @@ header{padding-top:env(safe-area-inset-top)}
   <form class="in" id="prodform" novalidate>
     <div class="top"><h2 id="prodh">New product</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
     <label class="f">What you bought<input id="pname" maxlength="60" placeholder="Phone" autocomplete="off" autocapitalize="sentences"></label>
+    <label class="f">Number of instalments<input id="pcount" inputmode="numeric" placeholder="Leave empty if you do not know" autocomplete="off"></label>
     <label class="f">Already paid<input id="pbefore" inputmode="decimal" placeholder="₹0" autocomplete="off"></label>
-    <p class="f">Leave this empty if you will add every payment yourself. This amount counts in the product's total, but not in any month's spending.</p>
+    <p class="f">Leave Already paid empty if you will add every payment yourself. That amount counts in the product's total, but not in any month's spending.</p>
     <p class="err" id="perr" role="alert" hidden></p>
     <button class="go">Save product</button>
     <button type="button" class="del" id="pdel" hidden>Delete product</button>
+  </form>
+</dialog>
+
+<dialog id="remdlg" aria-labelledby="remh">
+  <form class="in" id="remform" novalidate>
+    <div class="top"><h2 id="remh">New reminder</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <label class="f">What to pay<input id="rname" maxlength="60" placeholder="Credit card bill" autocomplete="off" autocapitalize="sentences"></label>
+    <label class="f">Amount<input id="ramount" inputmode="decimal" placeholder="Leave empty if it changes" autocomplete="off"></label>
+    <div class="pick" id="rkind" role="group" aria-label="How many times"><button type="button" data-k="once">One time</button><button type="button" data-k="more">Recurring</button></div>
+    <label class="f" id="reverybox">How often<select id="revery"><option value="week">Every week</option><option value="month">Every month</option><option value="quarter">Every 3 months</option><option value="half">Every 6 months</option><option value="year">Every year</option></select></label>
+    <fieldset id="rdaybox"><legend id="rdayname"></legend><div class="chips dates" id="rdays"></div></fieldset>
+    <label class="f" id="rfrombox"><span id="rfromname">Date</span><input id="rfrom" type="date"></label>
+    <p class="err" id="rerr" role="alert" hidden></p>
+    <button class="go">Save reminder</button>
+    <button type="button" class="del" id="rdel" hidden>Delete reminder</button>
   </form>
 </dialog>
 
@@ -508,6 +529,7 @@ header{padding-top:env(safe-area-inset-top)}
     <p class="f">Removing something here keeps the expenses that already use it.</p>
     <button class="alt" id="openphone">Set up the phone app</button>
     <button class="alt" id="openimport">Import from an older sheet</button>
+    <div class="stackv"><h3>Backup</h3><p class="f" id="backnote" role="status"></p><button class="alt" id="backnow">Back up now</button><a class="link" id="backfile" target="_blank" rel="noopener" hidden>Open the backup file</a></div>
     <a class="link" id="sheet" target="_blank" rel="noopener">Open the Google Sheet</a>
   </div>
 </dialog>
@@ -681,6 +703,8 @@ header{padding-top:env(safe-area-inset-top)}
       if (d) { setTimeout(renew); return d; }
       return fresh();
     }
+    /* A backup changes nothing here, so it does not wait in line. Without internet it is tried again next time. */
+    if (name === 'backup') { const backup = await ask(name, arg), d = get(DATA); if (d) set(DATA, { ...d, backup }); return backup; }
     writes++;
     const n = Date.now().toString(36) + Math.random().toString(36).slice(2);
     set(QUEUE, [...get(QUEUE, []), { n, name, arg }]);
@@ -699,7 +723,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = 'a4996aeb4d0a';
+  const VERSION = 'db50dfb52297';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -738,7 +762,7 @@ header{padding-top:env(safe-area-inset-top)}
   const server = window.demoServer || ((name, arg) => new Promise((ok, no) =>
     google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg)));
 
-  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [], products: [] };
+  let S = { current: 'Mumbai', locations: ['Mumbai'], categories: [], budgets: {}, rentTill: '', trips: [], products: [], reminders: [], skips: {} };
   let rules = [], all = [], cash = [], openWho = '', openYear = today().slice(0, 4), moneySpan = 'month', month = today().slice(0, 7), scope = '', editing = null, shown = 0, fresh = '', loadedAt = 0, view = 'overview', calPick = '';
   const waiting = new Set();
   /* A trip is on between its dates. Its location then stands in for the usual one. */
@@ -847,16 +871,18 @@ header{padding-top:env(safe-area-inset-top)}
     brief: `<g class="k-swing" style="--a:-6deg;--b:6deg"><path fill="none" stroke="${K}" stroke-width="3" d="M18 16v-4h12v4"/><rect x="8" y="16" width="32" height="22" rx="4" fill="${P}"/><path stroke="#fff" stroke-width="2" d="M8 26h13M27 26h13"/><rect x="21" y="23" width="6" height="6" rx="1.500" fill="${Y}"/></g>`,
     coin: `<g class="k-coin">${coinAt(24, 24, 15)}</g>`,
     cog: `<g class="k-turn" style="--t:6s"><path fill="${H}" d="${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4, p = (r, d) => `${(24 + r * Math.cos(a + d)).toFixed(1)} ${(24 + r * Math.sin(a + d)).toFixed(1)}`; return `${i ? 'L' : 'M'}${p(12, -.3)}L${p(17, -.18)}L${p(17, .18)}L${p(12, .3)}`; }).join('')}z"/><circle cx="24" cy="24" r="5" fill="var(--fill)"/></g>`,
+    bell: `<g class="k-swing" style="--o:50% 0%;--a:-16deg;--b:16deg;--t:.7s"><path fill="${Y}" d="M24 8a11 11 0 0 1 11 11v8l4 7H9l4-7v-8a11 11 0 0 1 11-11z"/><circle cx="24" cy="38" r="4" fill="${O}"/></g>`,
     phone: `<g class="k-swing" style="--o:50% 50%;--a:-7deg;--b:7deg;--t:.5s"><rect x="15" y="7" width="18" height="34" rx="4" fill="${H}"/><rect x="17.500" y="11" width="13" height="23" rx="1.500" fill="var(--card)"/><circle cx="24" cy="37.500" r="1.500" fill="#fff"/></g>`,
   };
   const art = k => `<span class="art" aria-hidden="true"><svg viewBox="0 0 48 48">${ART[k]}</svg></span>`;
   /* Which picture goes with which heading. */
-  const HEADS = { 'Last six months': 'months', cath: 'pie', listh: 'receipt', 'Total expenses': 'total', 'What stands out': 'bulb', 'Budget and forecast': 'gauge', 'Everyday spending so far': 'line', 'Day by day': 'calendar', 'Average by weekday': 'week', 'Biggest everyday expenses': 'trophy', 'Since you started': 'glass', 'Category changes': 'swap', 'Cost of each location': 'pin', 'What you buy most': 'bag', 'Income and expenses': 'wallet', 'Lent and borrowed': 'lend', 'Loan repayment': 'emi', 'Work expenses': 'brief', Trips: 'plane', formh: 'coin', whereh: 'pin', cashh: 'wallet', triph: 'plane', prodh: 'emi', seth: 'cog', budh: 'gauge', imph: 'receipt', phoneh: 'phone' };
+  const HEADS = { Reminders: 'bell', remh: 'bell', 'Last six months': 'months', cath: 'pie', listh: 'receipt', 'Total expenses': 'total', 'What stands out': 'bulb', 'Budget and forecast': 'gauge', 'Everyday spending so far': 'line', 'Day by day': 'calendar', 'Average by weekday': 'week', 'Biggest everyday expenses': 'trophy', 'Since you started': 'glass', 'Category changes': 'swap', 'Cost of each location': 'pin', 'What you buy most': 'bag', 'Income and expenses': 'wallet', 'Lent and borrowed': 'lend', 'Loan repayment': 'emi', 'Work expenses': 'brief', Trips: 'plane', formh: 'coin', whereh: 'pin', cashh: 'wallet', triph: 'plane', prodh: 'emi', seth: 'cog', budh: 'gauge', imph: 'receipt', phoneh: 'phone' };
   document.querySelectorAll('h2').forEach(h => {
     const k = HEADS[h.id] || HEADS[h.textContent]; if (!k) return;
     const d = document.createElement('div'); d.className = 'hd'; h.before(d); d.innerHTML = art(k); d.append(h);
   });
   const CATS = {
+    reminder: '<g class="k-swing" style="--a:-12deg;--b:12deg;--o:50% 0%"><path d="M12 3a6 6 0 0 1 6 6v5l2 3H4l2-3V9a6 6 0 0 1 6-6zM10 20h4"/></g>',
     food: '<path d="M3 12h18a9 8 0 0 1-18 0zM8 21h8"/><path class="k-rise" d="M9 8q-1.500-2 0-4"/><path class="k-rise" style="--d:-.8s" d="M14 8q-1.500-2 0-4"/>',
     commute: '<g class="k-hop" style="--h:-1.500px"><path d="M3 16v-4l2.500-6h10l4.500 6h1v4zM5 11h13M11 6v5"/></g><circle cx="7" cy="17.500" r="2.200"/><circle cx="17" cy="17.500" r="2.200"/><path class="k-blink" d="M0 9h2M-1 13h2"/>',
     groceries: '<path d="M3 11h18l-2 10H5z"/><path d="M8 14.500v3M12 14.500v3M16 14.500v3"/><path class="k-hop" style="--h:-3px" d="M12 11q-5-5 0-9 5 4 0 9z"/>',
@@ -967,7 +993,7 @@ header{padding-top:env(safe-area-inset-top)}
     $('two').innerHTML = spots.map(p => `<button data-scope="${esc(p)}" style="--c:${color(p)}" aria-pressed="${scope === p}"><small><span class="dot"></span>${esc(p)}</small><strong>${inr(sum(groups[p] || []))}</strong></button>`).join('');
     $('share').innerHTML = spots.map(p => `<i style="--c:${color(p)}" data-w="${placed > 0 ? Math.max(0, sum(groups[p] || []) / placed * 100) : 0}"></i>`).join('');
     grow($('share'), 'width');
-    drawMonths();
+    drawMonths(); drawReminders();
     const list = mine.filter(inScope), name = scope ? ' in ' + scope : '';
     $('cath').textContent = 'Where it went' + name;
     bars($('cats'), list, goesTo, scope ? color(scope) : 'var(--soft)');
@@ -1411,13 +1437,14 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* ---------- the expense form ---------- */
   const options = (list, on) => [...new Set(on ? [...list, on] : list)].map(v => `<option${v === on ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  let paying = null;
   function openForm(e, from) {
     const product = from && from.product;
-    editing = e || null;
-    const c = e ? e.category : product ? REPAY : '';
+    editing = e || null; paying = !e && from && from.then || null;
+    const c = e ? e.category : product ? REPAY : from && from.category || '';
     $('formh').textContent = e ? 'Edit expense' : product ? 'Add payment' : 'Add expense';
-    $('amount').value = e ? Math.abs(e.amount) : ''; setSign(!!e && e.amount < 0);
-    $('note').value = e ? e.note : product || '';
+    $('amount').value = e ? Math.abs(e.amount) : from && from.amount || ''; setSign(!!e && e.amount < 0);
+    $('note').value = e ? e.note : product || from && from.note || '';
     $('date').value = e ? e.date : today();
     $('date').dataset.auto = e ? '' : '1';
     $('loc').innerHTML = options(S.locations, e && e.location || here());
@@ -1433,11 +1460,12 @@ header{padding-top:env(safe-area-inset-top)}
     all.slice(-400).forEach(x => { const k = x.note.toLowerCase(); if (k && k.length < 22) often[k] = (often[k] || 0) + 1; });
     $('quick').innerHTML = e || product ? '' : Object.entries(often).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => `<button type="button" data-n="${esc(cap(k))}">${esc(cap(k))}</button>`).join('');
     $('quick').hidden = !$('quick').innerHTML;
-    chosen = !!e || !!product;
+    chosen = !!e || !!c;
     $('ferr').hidden = true;
     $('more').hidden = !!e; $('del').hidden = !e;
+    if (!c && from && from.note) suggest();
     if (!$('form').open) $('form').showModal();
-    $('amount').focus();
+    if (!$('amount').value || e) $('amount').focus();
   }
   /* An expense added after a trip starts out on the trip's last day, so it lands in the right month. */
   function setTrip() {
@@ -1471,11 +1499,12 @@ header{padding-top:env(safe-area-inset-top)}
       date: $('date').dataset.auto ? today() : $('date').value, amount: Math.round(amount * 100) / 100 * ($('sign').getAttribute('aria-pressed') === 'true' ? -1 : 1), category: pickedCat(), note: cap($('note').value.trim()),
       location: $('loc').value, trip: pickedCat() === REPAY ? '' : $('trip').value, kind: '', person: ''
     };
-    const old = editing;
+    const old = editing, then = paying;
+    const keepIt = async () => { if (await store(e, old) && then) then(); };
     month = e.date.slice(0, 7); fresh = e.id;
     if (scope && !inScope(e)) scope = '';
     $('q').value = '';
-    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); buzz([12, 60, 18]); if (!old) coin(); store(e, old); }
+    if (again) { keepIt(); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); buzz([12, 60, 18]); if (!old) coin(); keepIt(); }
   }
   $('f').onsubmit = ev => { ev.preventDefault(); submit(false); };
   $('more').onclick = () => submit(true);
@@ -1484,15 +1513,12 @@ header{padding-top:env(safe-area-inset-top)}
   /* Suggests a category from what you used for the same words before, then from the word list. */
   function suggest() {
     if (chosen) return;
-    const v = $('note').value.trim().toLowerCase();
-    const past = v && all.filter(e => e.note.toLowerCase() === v).pop();
-    const rule = v && rules.find(r => new RegExp(r[1], 'i').test(v));
-    const want = past ? past.category : rule ? rule[0] : '';
+    const want = guess($('note').value);
     document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === want; });
   }
   $('note').oninput = suggest;
   /* The first letter turns capital while typing. A phone keyboard may still be composing the word, so there it waits until the field is left. */
-  ['note', 'cashnote', 'who', 'pname'].forEach(id => ['input', 'change'].forEach(type => $(id).addEventListener(type, ev => {
+  ['note', 'cashnote', 'who', 'pname', 'rname'].forEach(id => ['input', 'change'].forEach(type => $(id).addEventListener(type, ev => {
     const el = ev.target, at = el.selectionStart, v = cap(el.value);
     if (!ev.isComposing && v !== el.value) { el.value = v; el.setSelectionRange(at, at); }
   })));
@@ -1536,7 +1562,7 @@ header{padding-top:env(safe-area-inset-top)}
       }).join('');
     });
   }
-  $('gear').onclick = () => { drawSettings(); $('settings').showModal(); };
+  $('gear').onclick = () => { drawSettings(); drawBackup(); $('settings').showModal(); };
   $('current').onchange = () => go($('current').value, true);
   $('years').onclick = ev => { const b = ev.target.closest('[data-year]'); if (!b) return; openYear = openYear === b.dataset.year ? '' : b.dataset.year; drawYears(); const again = $('years').querySelector(`[data-year="${b.dataset.year}"]`); if (again) again.focus({ preventScroll: true }); };
   $('setbudget').onclick = () => {
@@ -1559,36 +1585,44 @@ header{padding-top:env(safe-area-inset-top)}
     paid.forEach(e => {
       const name = e.note || 'Other loan';
       let p = list.find(x => same(x.name, name));
-      if (!p) list.push(p = { id: 'n:' + name.toLowerCase(), name, before: 0, l: [], loose: true });
+      if (!p) list.push(p = { id: 'n:' + name.toLowerCase(), name, before: 0, count: 0, l: [], loose: true });
       p.l.push(e);
     });
     return list.map(p => ({ ...p, l: newest(p.l), paid: Math.round((p.before + add(p.l)) * 100) / 100 }))
       .sort((a, b) => (b.l[0] || { date: '' }).date.localeCompare((a.l[0] || { date: '' }).date));
   }
+  /* How far a product is. What was paid before counts as instalments of the same size as the latest one. */
+  function instalments(p) {
+    const real = p.l.filter(e => e.amount > 0), each = real.length ? real[0].amount : 0;
+    if (!p.count || p.before && !each) return null;
+    const done = real.length + (p.before ? Math.max(1, Math.round(p.before / each)) : 0), left = Math.max(0, p.count - done);
+    return { done, left, each, end: left && real.length ? shift(real[0].date.slice(0, 7), left) : '' };
+  }
   function drawProducts() {
     const list = products();
     $('repaid').textContent = list.length ? `${inr(add(list.map(p => ({ amount: p.paid }))))} paid till now. Payments count in the month you pay them.` : 'Add something you bought on EMI to see how much you have paid till now. Payments count in the month you pay them.';
     $('products').innerHTML = list.map(p => {
-      const on = openProd === p.id, n = p.l.length;
-      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small></button>${on ? `<div class="more">${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${e.amount < 0 ? 'Money back' : ''}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
+      const on = openProd === p.id, n = p.l.length, w = instalments(p);
+      const far = !w ? '' : !w.left ? `All ${p.count} instalments are paid.` : `${w.left} of ${p.count} instalments left${w.each ? `, about ${inr(Math.round(w.left * w.each))} to pay` : ''}.${w.end ? ` The last one is around ${say(w.end, { month: 'long', year: 'numeric' })}.` : ''}`;
+      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small>${w ? `<small>${w.left ? w.left + ' left' : 'All paid'}</small>` : ''}</button>${w ? `<div class="meter" style="--c:var(--home)"><i style="width:${Math.min(100, w.done / p.count * 100)}%"></i></div>` : ''}${on ? `<div class="more">${far ? `<small>${far}</small>` : ''}${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${e.amount < 0 ? 'Money back' : ''}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
     }).join('');
     fresh = '';
   }
   function editProduct(p) {
     prodEdit = p || null;
     $('prodh').textContent = p ? 'Edit product' : 'New product';
-    $('pname').value = p ? p.name : ''; $('pbefore').value = p && p.before || '';
+    $('pname').value = p ? p.name : ''; $('pbefore').value = p && p.before || ''; $('pcount').value = p && p.count || '';
     $('perr').hidden = true; $('pdel').hidden = !p || !!p.l.length;
     $('proddlg').showModal();
   }
   $('newprod').onclick = () => editProduct();
   $('prodform').onsubmit = ev => {
     ev.preventDefault();
-    const name = cap($('pname').value.trim()), before = Math.round(Number($('pbefore').value.replace(/[₹,\s]/g, '')) * 100) / 100, was = prodEdit;
-    const bad = !name ? 'Enter what you bought.' : products().some(p => (!was || p.id !== was.id) && same(p.name, name)) ? 'You already have a product with this name.' : !(before >= 0) ? 'Enter the amount already paid, or leave it empty.' : '';
+    const name = cap($('pname').value.trim()), before = Math.round(Number($('pbefore').value.replace(/[₹,\s]/g, '')) * 100) / 100, count = Number($('pcount').value.trim()), was = prodEdit;
+    const bad = !name ? 'Enter what you bought.' : products().some(p => (!was || p.id !== was.id) && same(p.name, name)) ? 'You already have a product with this name.' : !(count >= 0 && count <= 600 && count % 1 === 0) ? 'Enter the number of instalments, such as 12, or leave it empty.' : !(before >= 0) ? 'Enter the amount already paid, or leave it empty.' : '';
     $('perr').textContent = bad; $('perr').hidden = !bad;
     if (bad) return;
-    const p = { id: was && !was.loose ? was.id : 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, before };
+    const p = { id: was && !was.loose ? was.id : 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, before, count };
     openProd = p.id; $('proddlg').close();
     saveProduct(p, was);
   };
@@ -1610,6 +1644,135 @@ header{padding-top:env(safe-area-inset-top)}
     else if (ev.target.closest('[data-pedit]')) editProduct(p);
     else if (r && !waiting.has(r.dataset.id)) openForm(all.find(e => e.id === r.dataset.id));
   };
+
+  /* ---------- reminders ---------- */
+  const EVERY = { once: 'One time', week: 'Every week', month: 'Every month', quarter: 'Every 3 months', half: 'Every 6 months', year: 'Every year' }, STEP = { quarter: 3, half: 6, year: 12 };
+  const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const move = (s, n) => { const d = asDate(s); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
+  const until = s => Math.round((Date.UTC(...s.split('-').map((v, i) => v - (i === 1))) - Date.UTC(...today().split('-').map((v, i) => v - (i === 1)))) / 864e5);
+  /* A month without a 31st uses its last day. */
+  const dayIn = (m, d) => m + '-' + two(Math.min(d, new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()));
+  /* The first day a reminder falls on after the last one handled. */
+  function nextDue(r) {
+    if (r.every === 'once') return r.done ? '' : r.from;
+    const start = r.done && move(r.done, 1) > r.from ? move(r.done, 1) : r.from;
+    if (r.every === 'week') { for (let i = 0; i < 7; i++) { const d = move(start, i); if (r.days.includes(asDate(d).getDay())) return d; } return ''; }
+    if (r.every === 'month') return [0, 1].flatMap(n => r.days.map(d => dayIn(shift(start.slice(0, 7), n), d))).find(d => d >= start) || '';
+    for (let i = 0; i < 2000; i++) { const d = dayIn(shift(r.from.slice(0, 7), i * STEP[r.every]), +r.from.slice(8)); if (d >= start) return d; }
+    return '';
+  }
+  const middle = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
+  /* Something paid every month is due in the month after its last payment, on the day you usually pay. It stops after two months without one. */
+  function monthly(key, list, more) {
+    const last = list[0], skip = String(S.skips[key] || '').replace(/^(\d{4})(\d\d)$/, '$1-$2');
+    if (!last || last.date.slice(0, 7) < shift(today().slice(0, 7), -2)) return [];
+    const paidIn = last.date.slice(0, 7), m = shift(skip > paidIn ? skip : paidIn, 1);
+    return [{ id: key, auto: m, due: dayIn(m, middle(list.slice(0, 6).map(e => +e.date.slice(8)))), amount: last.amount, ...more }];
+  }
+  function usual() {
+    /* Rent is the largest rent entry of each month. Small ones, such as paperwork, do not count as paying it. */
+    const by = {};
+    all.filter(e => e.category === 'Rent' && !e.trip && e.amount > 0).forEach(e => { const m = e.date.slice(0, 7); if (!by[m] || e.amount > by[m].amount) by[m] = e; });
+    const big = Object.values(by).sort((a, b) => b.date.localeCompare(a.date)), typical = big.length ? middle(big.slice(0, 6).map(e => e.amount)) : 0;
+    const rent = monthly('rent', big.filter(e => e.amount >= typical / 2), { name: 'Rent', icon: 'Rent' });
+    return [...rent, ...products().flatMap(p => {
+      const w = instalments(p);
+      return w && !w.left ? [] : monthly('emi:' + p.name.toLowerCase(), p.l.filter(e => e.amount > 0), { name: /\bemi$/i.test(p.name) ? p.name : p.name + ' EMI', product: p.name, icon: REPAY, extra: w ? `Instalment ${w.done + 1} of ${p.count}` : '' });
+    })];
+  }
+  /* The category you used for these words before, or the one the word list gives. */
+  function guess(words) {
+    const v = words.trim().toLowerCase(), past = v && all.filter(e => e.note.toLowerCase() === v).pop(), rule = v && rules.find(r => new RegExp(r[1], 'i').test(v));
+    return past ? past.category : rule ? rule[0] : '';
+  }
+  const reminders = () => [...usual(), ...S.reminders.map(r => ({ ...r, due: nextDue(r), icon: guess(r.name) || 'reminder' }))].filter(r => r.due).sort((a, b) => a.due.localeCompare(b.due));
+  const both = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+  const repeats = r => r.every === 'week' ? `Every week on ${both(r.days.map(d => WEEK[d]))}` : r.every === 'month' ? `Every month on ${both(r.days)}` : EVERY[r.every];
+  let openRem = '', allRems = false;
+  function drawReminders() {
+    const list = reminders(), near = list.filter(r => until(r.due) <= 3), cut = allRems ? list : list.slice(0, Math.max(3, near.length));
+    $('rems').innerHTML = cut.map(r => {
+      const n = until(r.due), soon = n <= 3, on = openRem === r.id;
+      const when = n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 8 ? `Due in ${n} days` : '';
+      const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined });
+      return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${soon || on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button>${on ? `<p class="f">${esc(r.auto ? 'This is the day you usually pay.' + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}${on && !r.auto ? '<button class="alt" data-redit style="margin-bottom:12px">Edit reminder</button>' : ''}</div>`;
+    }).join('') + (list.length > cut.length || allRems && list.length > 3 ? `<button class="link" id="morerem">${allRems ? 'Show fewer' : `Show all ${list.length}`}</button>` : '') || '<p class="f">Nothing to pay. Add bills and one time payments here, and the app reminds you.</p>';
+  }
+  /* Handled: a one time reminder goes away, a recurring one moves on. Days that passed meanwhile go with it. */
+  function settle(r, quiet) {
+    const { reminders: was, skips } = S, yesterday = move(today(), -1);
+    const done = r.auto ? { skips: { ...skips, [r.id]: +r.auto.replace('-', '') } } : { reminders: r.every === 'once' ? was.filter(x => x.id !== r.id) : was.map(x => x.id === r.id ? { ...x, done: r.due > yesterday ? r.due : yesterday } : x) };
+    openRem = ''; setup(done).then(ok => { if (ok && !quiet) toast(r.auto ? `${r.name} skipped for ${say(r.auto, { month: 'long' })}` : `${r.name} is done`, 'Undo', () => setup(r.auto ? { skips } : { reminders: was })); });
+  }
+  $('rems').onclick = ev => {
+    const box = ev.target.closest('.rem'), r = box && reminders().find(x => x.id === box.dataset.r), at = q => ev.target.closest(q);
+    if (at('#morerem')) { allRems = !allRems; drawReminders(); return; }
+    if (!r) return;
+    if (at('[data-open]')) { openRem = openRem === r.id ? '' : r.id; drawReminders(); const again = $('rems').querySelector(`[data-r="${CSS.escape(r.id)}"] [data-open]`); if (again) again.focus({ preventScroll: true }); }
+    else if (at('[data-rdone]')) settle(r);
+    else if (at('[data-redit]')) editReminder(S.reminders.find(x => x.id === r.id));
+    else if (at('[data-radd]')) openForm(null, r.product ? { product: r.product, amount: r.amount }
+      : r.auto ? { trip: '', location: S.current, category: 'Rent', amount: r.amount, note: `Rent ${say(r.auto, { month: 'short' })} ${r.auto.slice(2, 4)}` }
+      : { amount: r.amount, note: r.name, then: () => { const now = reminders().find(x => x.id === r.id); if (now && now.due === r.due) settle(now, true); } });
+  };
+  let remEdit = null;
+  const remKind = () => $('rkind').querySelector('[aria-pressed=true]').dataset.k === 'once' ? 'once' : $('revery').value;
+  const setKind = k => $('rkind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k === 'once' ? 'once' : 'more')));
+  function drawKind(days) {
+    const k = remKind();
+    $('reverybox').hidden = k === 'once'; $('rdaybox').hidden = k !== 'week' && k !== 'month'; $('rfrombox').hidden = !$('rdaybox').hidden;
+    $('rfromname').textContent = k === 'once' ? 'Date' : 'Next date';
+    $('rdayname').textContent = k === 'week' ? 'Which days' : 'Which dates';
+    $('rdays').innerHTML = (k === 'week' ? [1, 2, 3, 4, 5, 6, 0] : k === 'month' ? Array.from({ length: 31 }, (_, i) => i + 1) : []).map(d => `<label><input type="checkbox" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${k === 'week' ? WEEK[d] : d}</span></label>`).join('');
+  }
+  function editReminder(r) {
+    remEdit = r || null;
+    $('remh').textContent = r ? 'Edit reminder' : 'New reminder';
+    $('rname').value = r ? r.name : ''; $('ramount').value = r && r.amount || '';
+    setKind(r ? r.every : 'once'); $('revery').value = r && r.every !== 'once' ? r.every : 'month';
+    $('rfrom').value = r ? nextDue(r) || r.from : ''; drawKind(r ? r.days : []);
+    $('rerr').hidden = true; $('rdel').hidden = !r;
+    $('remdlg').showModal(); if (!r) $('rname').focus();
+  }
+  $('newrem').onclick = () => editReminder();
+  $('rkind').onclick = ev => { const b = ev.target.closest('button'); if (b) { setKind(b.dataset.k); drawKind([]); } };
+  $('revery').onchange = () => drawKind([]);
+  $('remform').onsubmit = ev => {
+    ev.preventDefault();
+    const name = cap($('rname').value.trim()), amount = Math.round(Number($('ramount').value.replace(/[₹,\s]/g, '')) * 100) / 100, every = remKind(), was = remEdit;
+    const picks = every === 'week' || every === 'month', days = [...$('rdays').querySelectorAll(':checked')].map(i => +i.value).sort((a, b) => a - b);
+    const bad = !name ? 'Enter what you need to pay.' : !(amount >= 0) ? 'Enter the amount, or leave it empty.' : picks && !days.length ? every === 'week' ? 'Choose at least one day.' : 'Choose at least one date.' : !picks && !$('rfrom').value ? 'Choose a date.' : '';
+    $('rerr').textContent = bad; $('rerr').hidden = !bad;
+    if (bad) return;
+    /* A changed name or amount keeps its place. New days start from today. */
+    const kept = was && was.every === every && (picks ? was.days.join() === days.join() : (nextDue(was) || was.from) === $('rfrom').value);
+    const r = { id: was ? was.id : 'r-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, amount, every, from: kept ? was.from : picks ? today() : $('rfrom').value, days, done: kept ? was.done : '' };
+    openRem = ''; $('remdlg').close();
+    setup({ reminders: was ? S.reminders.map(x => x.id === was.id ? r : x) : [...S.reminders, r] });
+  };
+  $('rdel').onclick = () => { const was = S.reminders, r = remEdit; $('remdlg').close(); setup({ reminders: was.filter(x => x.id !== r.id) }).then(ok => { if (ok) toast(`${r.name} deleted`, 'Undo', () => setup({ reminders: was })); }); };
+  /* On opening the app, says once a day what is due. */
+  function tellDue() {
+    const l = reminders().filter(r => until(r.due) <= 0), day = today();
+    try { if (!l.length || localStorage.getItem('expenses-told') === day) return; localStorage.setItem('expenses-told', day); } catch (err) { /* said each time */ }
+    if (l.length) toast(`${both(l.slice(0, 2).map(r => r.name))}${l.length > 2 ? ` and ${l.length - 2} more` : ''} ${l.length > 1 ? 'are' : 'is'} due`, 'See', () => { $('tab-overview').click(); $('remsec').scrollIntoView({ block: 'center' }); });
+  }
+
+  /* ---------- backup: once a day, a little after opening ---------- */
+  let kept = null, safeDay = '', failed = '';
+  function drawBackup() {
+    $('backnote').textContent = failed ? `The backup did not work. ${failed}` : kept && kept.day ? `Last backup on ${nice(kept.day)}. The app makes one on each day you open it, all in one file.` : 'The app makes a backup on each day you open it, all in one file.';
+    $('backfile').hidden = !(kept && kept.url); if (kept && kept.url) $('backfile').href = kept.url;
+  }
+  async function backUp(again) {
+    try { kept = await server('backup', again); failed = ''; } catch (err) { safeDay = ''; failed = why(err); }
+    drawBackup();
+  }
+  function keepSafe() {
+    if (kept.day === today() || safeDay === today()) return;
+    safeDay = today(); setTimeout(() => backUp(false), 5000);
+  }
+  $('backnow').onclick = async () => { $('backnow').disabled = true; $('backnote').textContent = 'Making a backup.'; await backUp(true); $('backnow').disabled = false; };
 
   /* ---------- trips ---------- */
   let tripEdit = null;
@@ -1777,9 +1940,9 @@ header{padding-top:env(safe-area-inset-top)}
   $('cables').innerHTML = [563, 763].map(c => [30, 50, 70, 90].map((g, i) => `<path d="M${c} ${36 + i * 9}L${c - g} 142M${c} ${36 + i * 9}L${c + g} 142"/>`).join('')).join('');
   arrive($('sea').children, 46, 60);
 
-  function use(d) { S = { trips: [], products: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind && e.kind !== 'saved'); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
+  function use(d) { S = { trips: [], products: [], reminders: [], skips: {}, ...d.settings }; if (d.backup) kept = d.backup; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind && e.kind !== 'saved'); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); if (kept) keepSafe(); }
   async function boot() {
-    try { use(await server('load')); document.body.classList.remove('loading'); $('add').disabled = false; }
+    try { use(await server('load')); document.body.classList.remove('loading'); $('add').disabled = false; tellDue(); }
     catch (err) { $('delta').textContent = 'Your expenses did not load.'; toast(why(err), 'Try again', boot, true); }
   }
   /* Picks up changes made on another device when you come back to the page. */
