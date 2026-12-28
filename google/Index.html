@@ -280,7 +280,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 /* battery: everything rests a few seconds after the last touch, and in low battery */
 .idle :is(.hero,main,#road) *,.idle :is(.hero,main,#road) *::before,.idle :is(.hero,main,#road) *::after{animation-play-state:paused!important}
 /* reminders */
-.rem .pair{margin:2px 0 12px}.rem .alt{min-height:46px;border-radius:12px}.rem.now .row small{color:var(--bad);font-weight:600}.rem .f{margin:0 0 10px}
+.rem{position:relative}.rem .edit{position:absolute;right:0;top:32px;min-height:40px;padding:0 0 0 16px;font-size:15px}.rem .row small{padding-right:56px}.rem .pair{margin:2px 0 12px}.rem .alt{min-height:46px;border-radius:12px}.rem.now .row small{color:var(--bad);font-weight:600}.rem .f{margin:0 0 10px}
 .dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dates span{justify-content:center;padding:0}
 .trip>.meter{margin:0 18px 16px;background:var(--line);height:8px}
 dialog .art *{animation-play-state:running!important}
@@ -498,7 +498,8 @@ dialog .art *{animation-play-state:running!important}
 <dialog id="remdlg" aria-labelledby="remh">
   <form class="in" id="remform" novalidate>
     <div class="top"><h2 id="remh">New reminder</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
-    <label class="f">What to pay<input id="rname" maxlength="60" placeholder="Credit card bill" autocomplete="off" autocapitalize="sentences"></label>
+    <p class="f" id="rusual" hidden>The app takes the date and amount from your payments. Change them here if they are different. This does not change any expense.</p>
+    <label class="f" id="rnamebox">What to pay<input id="rname" maxlength="60" placeholder="Credit card bill" autocomplete="off" autocapitalize="sentences"></label>
     <label class="f">Amount<input id="ramount" inputmode="decimal" placeholder="Leave empty if it changes" autocomplete="off"></label>
     <div class="pick" id="rkind" role="group" aria-label="How many times"><button type="button" data-k="once">One time</button><button type="button" data-k="more">Recurring</button></div>
     <label class="f" id="reverybox">How often<select id="revery"><option value="week">Every week</option><option value="month">Every month</option><option value="quarter">Every 3 months</option><option value="half">Every 6 months</option><option value="year">Every year</option></select></label>
@@ -1495,11 +1496,13 @@ dialog .art *{animation-play-state:running!important}
   }
   const middle = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
   /* Something paid every month is due in the month after its last payment, on the day you usually pay. It stops after two months without one. */
+  /* Your own day and amount for rent or an EMI are kept next to the skipped months, as day:, amt: and off: entries. */
+  const mineOf = (what, key) => S.skips[what + ':' + key] || 0;
   function monthly(key, list, more) {
     const last = list[0], skip = String(S.skips[key] || '').replace(/^(\d{4})(\d\d)$/, '$1-$2');
     if (!last || last.date.slice(0, 7) < shift(today().slice(0, 7), -2)) return [];
     const paidIn = last.date.slice(0, 7), m = shift(skip > paidIn ? skip : paidIn, 1);
-    return [{ id: key, auto: m, due: dayIn(m, middle(list.slice(0, 6).map(e => +e.date.slice(8)))), amount: last.amount, ...more }];
+    return [{ id: key, auto: m, due: dayIn(m, mineOf('day', key) || middle(list.slice(0, 6).map(e => +e.date.slice(8)))), amount: mineOf('amt', key) || last.amount, off: !!mineOf('off', key), ...more }];
   }
   function usual() {
     /* Rent is the largest rent entry of each month. Small ones, such as paperwork, do not count as paying it. */
@@ -1517,7 +1520,7 @@ dialog .art *{animation-play-state:running!important}
     const v = words.trim().toLowerCase(), past = v && all.filter(e => e.note.toLowerCase() === v).pop(), rule = v && rules.find(r => new RegExp(r[1], 'i').test(v));
     return past ? past.category : rule ? rule[0] : '';
   }
-  const reminders = () => [...usual(), ...S.reminders.map(r => ({ ...r, due: nextDue(r), icon: guess(r.name) || 'reminder' }))].filter(r => r.due).sort((a, b) => a.due.localeCompare(b.due));
+  const reminders = () => [...usual().filter(r => !r.off), ...S.reminders.map(r => ({ ...r, due: nextDue(r), icon: guess(r.name) || 'reminder' }))].filter(r => r.due).sort((a, b) => a.due.localeCompare(b.due));
   const both = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
   const repeats = r => r.every === 'week' ? `Every week on ${both(r.days.map(d => WEEK[d]))}` : r.every === 'month' ? `Every month on ${both(r.days)}` : EVERY[r.every];
   let openRem = '', allRems = false;
@@ -1525,7 +1528,7 @@ dialog .art *{animation-play-state:running!important}
     const n = until(r.due), soon = n <= 3, on = openRem === r.id;
     const when = n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 8 ? `Due in ${n} days` : '';
     const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined });
-    return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${soon || on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button>${on ? `<p class="f">${esc(r.auto ? 'This is the day you usually pay.' + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}${on && !r.auto ? '<button class="alt" data-redit style="margin-bottom:12px">Edit reminder</button>' : ''}</div>`;
+    return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button><button class="link edit" data-redit aria-label="Edit ${esc(r.name)}">Edit</button>${on ? `<p class="f">${esc(r.auto ? (mineOf('day', r.id) ? `Every month on ${mineOf('day', r.id)}.` : 'This is the day you usually pay.') + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}</div>`;
   }
   /* All of them are in Money. The first page shows one only from its due date until it is handled. */
   function drawReminders() {
@@ -1533,6 +1536,7 @@ dialog .art *{animation-play-state:running!important}
     $('duesec').hidden = !due.length; $('dues').innerHTML = due.map(remRow).join('');
     const near = list.filter(r => until(r.due) <= 3), cut = allRems ? list : list.slice(0, Math.max(3, near.length));
     $('rems').innerHTML = cut.map(remRow).join('') + (list.length > cut.length || allRems && list.length > 3 ? `<button class="link" id="morerem">${allRems ? 'Show fewer' : `Show all ${list.length}`}</button>` : '') || '<p class="f">Nothing to pay. Add bills and one time payments here, and the app reminds you.</p>';
+    $('rems').insertAdjacentHTML('beforeend', usual().filter(r => r.off).map(r => `<button class="link" data-on="${esc(r.id)}">Turn on the ${esc(r.name)} reminder</button>`).join(''));
   }
   /* Handled: a one time reminder goes away, a recurring one moves on. Days that passed meanwhile go with it. */
   function settle(r, quiet) {
@@ -1543,30 +1547,39 @@ dialog .art *{animation-play-state:running!important}
   $('rems').onclick = $('dues').onclick = ev => {
     const box = ev.target.closest('.rem'), r = box && reminders().find(x => x.id === box.dataset.r), at = q => ev.target.closest(q);
     if (at('#morerem')) { allRems = !allRems; drawReminders(); return; }
+    if (at('[data-on]')) { setMine(at('[data-on]').dataset.on, { off: 0 }); return; }
     if (!r) return;
     if (at('[data-open]')) { openRem = openRem === r.id ? '' : r.id; drawReminders(); const again = ev.currentTarget.querySelector(`[data-r="${CSS.escape(r.id)}"] [data-open]`); if (again) again.focus({ preventScroll: true }); }
     else if (at('[data-rdone]')) settle(r);
-    else if (at('[data-redit]')) editReminder(S.reminders.find(x => x.id === r.id));
+    else if (at('[data-redit]')) editReminder(r.auto ? r : S.reminders.find(x => x.id === r.id));
     else if (at('[data-radd]')) openForm(null, r.product ? { product: r.product, amount: r.amount }
       : r.auto ? { trip: '', location: S.current, category: 'Rent', amount: r.amount, note: `Rent ${say(r.auto, { month: 'short' })} ${r.auto.slice(2, 4)}` }
       : { amount: r.amount, note: r.name, then: () => { const now = reminders().find(x => x.id === r.id); if (now && now.due === r.due) settle(now, true); } });
   };
+  function setMine(id, set) {
+    const skips = { ...S.skips };
+    Object.entries(set).forEach(([k, v]) => { if (v) skips[k + ':' + id] = v; else delete skips[k + ':' + id]; });
+    return setup({ skips });
+  }
   let remEdit = null;
   const remKind = () => $('rkind').querySelector('[aria-pressed=true]').dataset.k === 'once' ? 'once' : $('revery').value;
   const setKind = k => $('rkind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k === 'once' ? 'once' : 'more')));
   function drawKind(days) {
-    const k = remKind();
-    $('reverybox').hidden = k === 'once'; $('rdaybox').hidden = k !== 'week' && k !== 'month'; $('rfrombox').hidden = !$('rdaybox').hidden;
+    const auto = remEdit && remEdit.auto, k = auto ? 'month' : remKind();
+    $('rnamebox').hidden = $('rkind').hidden = !!auto; $('rusual').hidden = !auto;
+    $('reverybox').hidden = auto || k === 'once'; $('rdaybox').hidden = k !== 'week' && k !== 'month'; $('rfrombox').hidden = !$('rdaybox').hidden;
     $('rfromname').textContent = k === 'once' ? 'Date' : 'Next date';
-    $('rdayname').textContent = k === 'week' ? 'Which days' : 'Which dates';
-    $('rdays').innerHTML = (k === 'week' ? [1, 2, 3, 4, 5, 6, 0] : k === 'month' ? Array.from({ length: 31 }, (_, i) => i + 1) : []).map(d => `<label><input type="checkbox" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${k === 'week' ? WEEK[d] : d}</span></label>`).join('');
+    $('rdayname').textContent = auto ? 'Date every month' : k === 'week' ? 'Which days' : 'Which dates';
+    $('rdays').innerHTML = (k === 'week' ? [1, 2, 3, 4, 5, 6, 0] : k === 'month' ? Array.from({ length: 31 }, (_, i) => i + 1) : []).map(d => `<label><input type="${auto ? 'radio' : 'checkbox'}" name="rday" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${k === 'week' ? WEEK[d] : d}</span></label>`).join('');
   }
   function editReminder(r) {
     remEdit = r || null;
-    $('remh').textContent = r ? 'Edit reminder' : 'New reminder';
+    const auto = r && r.auto;
+    $('remh').textContent = auto ? r.name : r ? 'Edit reminder' : 'New reminder';
     $('rname').value = r ? r.name : ''; $('ramount').value = r && r.amount || '';
-    setKind(r ? r.every : 'once'); $('revery').value = r && r.every !== 'once' ? r.every : 'month';
-    $('rfrom').value = r ? nextDue(r) || r.from : ''; drawKind(r ? r.days : []);
+    setKind(auto ? 'month' : r ? r.every : 'once'); $('revery').value = r && !auto && r.every !== 'once' ? r.every : 'month';
+    $('rfrom').value = r && !auto ? nextDue(r) || r.from : ''; drawKind(auto ? [mineOf('day', r.id) || +r.due.slice(8)] : r ? r.days : []);
+    $('rdel').textContent = auto ? 'Turn off this reminder' : 'Delete reminder';
     $('rerr').hidden = true; $('rdel').hidden = !r;
     $('remdlg').showModal(); if (!r) $('rname').focus();
   }
@@ -1576,6 +1589,15 @@ dialog .art *{animation-play-state:running!important}
   $('remform').onsubmit = ev => {
     ev.preventDefault();
     const name = cap($('rname').value.trim()), amount = Math.round(Number($('ramount').value.replace(/[₹,\s]/g, '')) * 100) / 100, every = remKind(), was = remEdit;
+    if (was && was.auto) {
+      const day = +$('rdays').querySelector(':checked').value, ok = amount >= 0;
+      $('rerr').textContent = 'Enter the amount, or leave it empty.'; $('rerr').hidden = ok;
+      if (!ok) return;
+      /* Left as it was, the day and the amount go on following your payments. */
+      openRem = ''; $('remdlg').close();
+      setMine(was.id, { ...(day !== (mineOf('day', was.id) || +was.due.slice(8)) && { day }), ...(amount !== was.amount && { amt: amount }) });
+      return;
+    }
     const picks = every === 'week' || every === 'month', days = [...$('rdays').querySelectorAll(':checked')].map(i => +i.value).sort((a, b) => a - b);
     const bad = !name ? 'Enter what you need to pay.' : !(amount >= 0) ? 'Enter the amount, or leave it empty.' : picks && !days.length ? every === 'week' ? 'Choose at least one day.' : 'Choose at least one date.' : !picks && !$('rfrom').value ? 'Choose a date.' : '';
     $('rerr').textContent = bad; $('rerr').hidden = !bad;
@@ -1586,7 +1608,9 @@ dialog .art *{animation-play-state:running!important}
     openRem = ''; $('remdlg').close();
     setup({ reminders: was ? S.reminders.map(x => x.id === was.id ? r : x) : [...S.reminders, r] });
   };
-  $('rdel').onclick = () => { const was = S.reminders, r = remEdit; $('remdlg').close(); setup({ reminders: was.filter(x => x.id !== r.id) }).then(ok => { if (ok) toast(`${r.name} deleted`, 'Undo', () => setup({ reminders: was })); }); };
+  $('rdel').onclick = () => { const was = S.reminders, r = remEdit; $('remdlg').close();
+    if (r.auto) { setMine(r.id, { off: 1 }).then(ok => { if (ok) toast(`${r.name} reminder is off`, 'Undo', () => setMine(r.id, { off: 0 })); }); return; }
+    setup({ reminders: was.filter(x => x.id !== r.id) }).then(ok => { if (ok) toast(`${r.name} deleted`, 'Undo', () => setup({ reminders: was })); }); };
   /* On opening the app, says once a day what is due. */
   function tellDue() {
     const l = reminders().filter(r => until(r.due) <= 0), day = today();
