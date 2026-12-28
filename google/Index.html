@@ -244,6 +244,71 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   .tabs::before{content:"";position:absolute;position-anchor:--t;left:anchor(left);right:anchor(right);top:anchor(top);bottom:anchor(bottom);border-radius:10px;background:var(--card);box-shadow:0 1px 4px #0002;transition:left .38s var(--ease),right .38s var(--ease)}}
 .add svg{transition:transform .35s var(--ease)}.add:hover svg,.add:active svg{transform:rotate(90deg)}
 .coin{position:fixed;z-index:30;left:0;top:0;pointer-events:none}.coin b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sun);color:var(--sunink);font:800 24px/1 var(--head);box-shadow:inset 0 0 0 3px #e09a00}
+/* ---------- motion in every section ---------- */
+.hd{display:flex;align-items:center;gap:12px;min-width:0}.top .hd{margin-right:auto}.top .link{white-space:nowrap}.hd+.big,.top+div>.big{margin-top:10px}
+.art{width:50px;height:50px;flex:none;border-radius:16px;background:var(--fill);overflow:hidden}
+.art svg{display:block;width:100%;height:100%}
+.trip .cic{background:var(--card)}
+.cic{width:40px;height:40px;border-radius:13px;background:var(--fill);color:var(--home);display:grid;place-items:center;flex:none;overflow:hidden}
+.cic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.row:has(>.cic){grid-template-columns:40px minmax(0,1fr) auto;gap:0 12px}.row>.cic{grid-row:1/3;align-self:center}.row:has(>.cic) small{grid-column:2/-1}
+.row:hover>.cic{background:var(--card)}
+.cats div:has(>.cic){grid-template-columns:40px minmax(0,1fr) auto}.cats div>.cic{grid-row:1/3}.cats div:has(>.cic) p{grid-column:2/-1;align-self:end}
+.art *,.cic *{transform-box:fill-box;transform-origin:center}
+.k-grow{transform-origin:50% 100%!important;animation:k-grow 1.5s ease-in-out var(--d,0s) infinite alternate}@keyframes k-grow{from{transform:scaleY(.4)}}
+.k-hop{animation:k-hop 1.5s cubic-bezier(.3,.1,.4,1) var(--d,0s) infinite}@keyframes k-hop{0%,45%,to{transform:none}20%{transform:translateY(var(--h,-6px))}32%{transform:translateY(0) scaleY(.92)}}
+.k-turn{animation:spin var(--t,8s) linear infinite}
+.k-swing{transform-origin:var(--o,50% 0)!important;animation:k-swing var(--t,1.6s) ease-in-out var(--d,0s) infinite alternate}@keyframes k-swing{from{transform:rotate(var(--a,-14deg))}to{transform:rotate(var(--b,14deg))}}
+.k-beat{animation:k-beat 1.3s ease-in-out var(--d,0s) infinite}@keyframes k-beat{0%,40%,to{transform:none}15%{transform:scale(1.18)}28%{transform:scale(.96)}}
+.k-blink{animation:k-blink 1.8s ease-in-out var(--d,0s) infinite alternate}@keyframes k-blink{from{opacity:.15}}
+.k-draw{stroke-dasharray:1;animation:k-draw 3s ease-in-out var(--d,0s) infinite}@keyframes k-draw{0%{stroke-dashoffset:1}55%,85%{stroke-dashoffset:0;opacity:1}to{stroke-dashoffset:0;opacity:0}}
+.k-rise{animation:k-rise 1.9s ease-out var(--d,0s) infinite}@keyframes k-rise{from{transform:translateY(5px);opacity:0}40%{opacity:1}to{transform:translateY(-6px);opacity:0}}
+.k-drop{animation:k-drop 2.6s cubic-bezier(.4,0,.3,1) var(--d,0s) infinite}@keyframes k-drop{0%{transform:translateY(-34px);opacity:0}22%{transform:none;opacity:1}85%{transform:none;opacity:1}to{opacity:0}}
+.k-flip{animation:k-flip 3.4s ease-in-out var(--d,0s) infinite}@keyframes k-flip{0%,45%{transform:none}55%,95%{transform:rotate(180deg)}to{transform:rotate(180deg)}}
+.k-go{animation:k-go 2.6s linear var(--d,0s) infinite}@keyframes k-go{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+.k-coin{animation:k-coin 2.4s ease-in-out infinite}@keyframes k-coin{50%{transform:scaleX(.08)}}
+.k-ring{stroke-dasharray:1;animation:k-ring 3.2s ease-in-out infinite}@keyframes k-ring{from{stroke-dashoffset:1}70%,to{stroke-dashoffset:.18}}
+.k-snip{animation:k-swing .7s ease-in-out infinite alternate;--a:-9deg;--b:9deg}
+/* a light runs along every bar */
+.share i,.cats i,.meter i,.cols i{position:relative;overflow:hidden}
+.share i::after,.cats i::after,.meter i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#fff8 50%,#fff0 70%);transform:translateX(-100%);animation:sheen 3.2s ease-in-out infinite}
+.cols i::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#fff0 30%,#fff7 50%,#fff0 70%);transform:translateY(100%);animation:sheenup 3.2s ease-in-out infinite}
+@keyframes sheen{45%,to{transform:translateX(100%)}}@keyframes sheenup{45%,to{transform:translateY(-100%)}}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 1.8s ease-out infinite}@keyframes ping{from{opacity:.6}to{transform:scale(3);opacity:0}}
+/* only what is on screen moves */
+:is(.art,.cic):not(.live) *,:is(.share,.cats,.meter,.cols):not(.live) i::after,#road:not(.live) *,#pace:not(.live) .ping,.busy main *,.busy main *::after,.busy #road *{animation-play-state:paused!important}
+/* battery: everything rests a few seconds after the last touch, and in low battery */
+.idle :is(.hero,main,#road) *,.idle :is(.hero,main,#road) *::before,.idle :is(.hero,main,#road) *::after{animation-play-state:paused!important}
+dialog .art *{animation-play-state:running!important}
+/* the street at the end of the page */
+#road{position:relative;height:190px;overflow:hidden;margin-top:-40px;pointer-events:none}
+#road svg{display:block;position:absolute}
+#road .town{bottom:44px;left:0;width:max(200%,2400px);height:110px;fill:var(--fill);animation:town 60s linear infinite}@keyframes town{to{transform:translateX(-50%)}}
+#road .lane{position:absolute;inset:auto 0 0;height:46px;background:light-dark(#33414f,#0a1017)}
+#road .lane::before{content:"";position:absolute;top:21px;left:-80px;right:-80px;height:3px;background:repeating-linear-gradient(90deg,#fff9 0 34px,#fff0 34px 80px);animation:lane 1.4s linear infinite}@keyframes lane{to{transform:translateX(-80px)}}
+#road:not(.live) .lane::before{animation-play-state:paused}
+#road .car{left:-150px;animation:sail var(--t) linear var(--d) infinite}#road .car>g{animation:jolt .45s ease-in-out infinite alternate}@keyframes jolt{to{transform:translateY(-1.6px)}}
+#road .wheel{transform-box:fill-box;transform-origin:center;animation:spin .7s linear infinite}
+.nv{display:none}
+/* ---------- phone: one thumb, a tall 20:9 screen, rounded corners, a gesture bar ---------- */
+@media(max-width:600px){
+  :root{--foot:env(safe-area-max-inset-bottom,env(safe-area-inset-bottom,0px))}
+  .hero .wrap{padding-top:12px;padding-bottom:206px}.month{margin-top:22px}.total{font-size:clamp(46px,14.5vw,66px)}
+  .split{border-radius:28px}.trip,.facts li{border-radius:22px}
+  .tabs.nav{position:fixed;inset:auto 0 0;z-index:4;margin:0;width:100%;height:calc(76px + var(--foot));padding:8px 6px var(--foot);border-radius:28px 28px 0 0;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;gap:0;background:var(--card);box-shadow:0 -6px 24px #0a1a3026}
+  .tabs.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;height:60px;font-size:13px;line-height:1.2}
+  .tabs.nav button:nth-child(3){grid-column:4}
+  .nv{display:grid;place-items:center;width:60px;height:32px;border-radius:99px}.nv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+  .nav [aria-pressed=true] .nv{background:light-dark(#d3e4ff,#1d3b63);color:light-dark(#0c3f92,#cfe2ff)}
+  .nav [aria-pressed=false] .nv *{animation:none}.nav .nv *{transform-box:fill-box;transform-origin:center}
+  @supports(anchor-name:--t){.tabs.nav button[aria-pressed=true]{anchor-name:none}.nav [aria-pressed=true] .nv{anchor-name:--t;background:none}.tabs.nav::before{border-radius:99px;background:light-dark(#d3e4ff,#1d3b63);box-shadow:none}}
+  .add{right:auto;left:50%;margin-left:-31px;bottom:calc(38px + var(--foot));z-index:5;width:62px;height:62px;padding:0;justify-content:center;border-radius:22px;font-size:0;gap:0;box-shadow:0 8px 20px #0a1a3040}.add svg.i{width:28px;height:28px;stroke-width:2.6}
+  .add:hover{transform:none}.add:active{transform:scale(.92)}
+  #toast{bottom:calc(116px + var(--foot))}
+  .grid{padding-bottom:90px}#road{box-sizing:content-box;border-bottom:calc(76px + var(--foot)) solid var(--card)}.art{width:46px;height:46px}h2{font-size:21px}
+  dialog .in{padding-bottom:calc(22px + var(--foot))}dialog .in::before{content:"";width:38px;height:4px;border-radius:9px;background:var(--line);margin:-6px auto -4px}
+  dialog{border-radius:28px 28px 0 0}.go,.alt{min-height:58px;border-radius:18px}
+}
 .loading .total,.loading .split strong{opacity:.4;animation:pulse 1s infinite alternate}
 @keyframes pulse{to{opacity:.8}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
@@ -297,7 +362,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     <p class="aside" id="leftnote" hidden></p>
   </section>
   <button id="tripnow" hidden></button>
-  <div class="tabs" role="group" aria-label="View"><button id="tab-overview" aria-pressed="true">Overview</button><button id="tab-insights" aria-pressed="false">Insights</button><button id="tab-trips" aria-pressed="false">Trips</button><button id="tab-money" aria-pressed="false">Money</button></div>
+  <div class="tabs nav" role="group" aria-label="View"><button id="tab-overview" aria-pressed="true"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="k-grow" d="M5 20v-7"/><path class="k-grow" style="--d:-.4s" d="M12 20V5"/><path class="k-grow" style="--d:-.9s" d="M19 20v-10"/></svg></span>Overview</button><button id="tab-insights" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-beat"><path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0v0h-7z"/></g></svg></span>Insights</button><button id="tab-trips" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-swing" style="--o:50% 50%;--a:-8deg;--b:10deg"><path d="M21 4L3 11l6 3 3 6 9-16zM9 14l5-4"/></g></svg></span>Trips</button><button id="tab-money" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h10"/><circle class="k-beat" cx="16" cy="14" r="1.500"/></svg></span>Money</button></div>
   <div class="grid" id="overview">
     <div class="side">
       <section><h2>Last six months</h2><div class="cols" id="cols"></div><div class="names" id="names"></div><div class="key" id="key"></div></section>
@@ -348,6 +413,12 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     <section><div class="top"><h2>Trips</h2><button class="link" id="newtrip">New trip</button></div><div id="triplist"></div></section>
   </div>
 </main>
+<div id="road" aria-hidden="true">
+  <svg class="town" viewBox="0 0 2400 110" preserveAspectRatio="none"><path id="town" d=""/></svg><div class="lane"></div>
+  <svg class="car" style="--t:15s;--d:0s;bottom:15px" width="92" height="62" viewBox="0 0 92 62"><g><path fill="#ffc83d" d="M12 26q4-20 22-20h26q12 0 17 14l5 14v16H10z"/><path fill="#17703f" d="M10 34h73v16H10z"/><path fill="#dff0ff" d="M60 11q9 1 13 12l3 9H60zM30 13h22v19H22q0-16 8-19z"/></g><g class="wheel"><circle cx="24" cy="51" r="9" fill="#14202e"/><path stroke="#fff" stroke-width="2" d="M24 45v12M18 51h12"/></g><g class="wheel"><circle cx="73" cy="51" r="9" fill="#14202e"/><path stroke="#fff" stroke-width="2" d="M73 45v12M67 51h12"/></g></svg>
+  <svg class="car" style="--t:21s;--d:-9s;bottom:15px" width="132" height="66" viewBox="0 0 132 66"><g><rect x="2" y="4" width="126" height="50" rx="9" fill="#e0562b"/><path fill="#ffe9df" d="M10 12h20v17H10zM35 12h20v17H35zM60 12h20v17H60zM85 12h20v17H85zM110 12h12v26h-12z"/></g><g class="wheel"><circle cx="30" cy="55" r="9" fill="#14202e"/><path stroke="#fff" stroke-width="2" d="M30 49v12M24 55h12"/></g><g class="wheel"><circle cx="100" cy="55" r="9" fill="#14202e"/><path stroke="#fff" stroke-width="2" d="M100 49v12M94 55h12"/></g></svg>
+  <svg class="car" style="--t:11s;--d:-5s;bottom:4px" width="66" height="52" viewBox="0 0 66 52"><g><circle cx="33" cy="8" r="7" fill="#1c62d1"/><path fill="#1c62d1" d="M27 16h12l5 12-3 8H25z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M13 41l10-8h17l12 8M50 41l-6-17h6"/></g><g class="wheel"><circle cx="13" cy="42" r="8" fill="#14202e" stroke="#fff" stroke-width="2"/><path stroke="#fff" stroke-width="1.500" d="M13 36v12M7 42h12"/></g><g class="wheel"><circle cx="52" cy="42" r="8" fill="#14202e" stroke="#fff" stroke-width="2"/><path stroke="#fff" stroke-width="1.500" d="M52 36v12M46 42h12"/></g></svg>
+</div>
 
 <button class="add" id="add"><svg class="i"><use href="#plus"/></svg>Add expense</button>
 
@@ -565,7 +636,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   /* Each layer of the picture rises into place, back to front. */
   const EASE = 'cubic-bezier(.2,.8,.2,1)';
   const arrive = (els, y, gap) => { if (!calm.matches) [...els].forEach((n, i) => n.animate([{ translate: `0 ${y}px`, opacity: 0 }, { translate: '0 0', opacity: getComputedStyle(n).opacity }], { duration: 620, delay: i * gap, easing: EASE, fill: 'backwards' })); };
-  const rest = () => hero.classList.toggle('still', hero.dataset.out === '1' || !!document.querySelector('dialog[open]'));
+  const rest = () => { const form = !!document.querySelector('dialog[open]'); hero.classList.toggle('still', hero.dataset.out === '1' || form); document.body.classList.toggle('busy', form); };
   new IntersectionObserver(l => { hero.dataset.out = l[l.length - 1].isIntersecting ? '' : '1'; rest(); }).observe(hero);
   new MutationObserver(rest).observe(document.body, { subtree: true, attributeFilter: ['open'] });
   function drawScene() {
@@ -578,6 +649,115 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     clearTimeout(sceneTimer);
     if (!sea) sceneTimer = setTimeout(() => { el.innerHTML = s[3](); el.getBoundingClientRect(); el.classList.remove('off'); arrive(el.children, 46, 45); }, calm.matches ? 0 : 350);
   }
+
+  /* ---------- a moving picture for every section and category ---------- */
+  const H = 'var(--home)', Y = '#ffc83d', G = 'var(--l2)', O = 'var(--l1)', K = 'var(--soft)', P = 'var(--l5)';
+  const rupee = (x, y, s) => `<path fill="none" stroke="#6b4a00" stroke-width="1.800" stroke-linecap="round" transform="translate(${x} ${y}) scale(${s || 1})" d="M-4-5h8M-4-2h8M-4-5q7 0 7 3t-7 3l6 5"/>`;
+  const coinAt = (x, y, r, cls, st) => `<g class="${cls || ''}" style="${st || ''}"><circle cx="${x}" cy="${y}" r="${r}" fill="${Y}" stroke="#e09a00" stroke-width="1.500"/>${rupee(x, y, r / 10)}</g>`;
+  const bar = (x, h, col, d, w) => `<rect class="k-grow" style="--d:${d}s" x="${x}" y="${38 - h}" width="${w || 6}" height="${h}" rx="2" fill="${col}"/>`;
+  const ART = {
+    months: bar(9, 14, H, 0) + bar(17, 24, G, -.4) + bar(25, 18, O, -.8) + bar(33, 28, Y, -1.2),
+    pie: `<g class="k-turn"><circle cx="24" cy="24" r="16" fill="${H}"/><path fill="${Y}" d="M24 24V8a16 16 0 0 1 15 21z"/><path fill="${O}" d="M24 24l15 5a16 16 0 0 1-15 11z"/></g><circle cx="24" cy="24" r="6" fill="var(--fill)"/>`,
+    receipt: `<g class="k-hop" style="--h:-4px"><path fill="var(--card)" stroke="${H}" stroke-width="2" stroke-linejoin="round" d="M13 8h22v32l-3.700-3-3.600 3-3.700-3-3.700 3-3.600-3-3.700 3z"/></g>` + [15, 21, 27].map((y, i) => `<path class="k-draw" pathLength="1" style="--d:${i * .3}s" d="M17 ${y}h${i === 2 ? 8 : 14}" stroke="${i === 2 ? O : K}" stroke-width="2.500" stroke-linecap="round"/>`).join(''),
+    total: [38, 32, 26, 20].map((y, i) => `<g class="k-drop" style="--d:${i * .16}s"><ellipse cx="24" cy="${y}" rx="13" ry="5" fill="${Y}" stroke="#e09a00" stroke-width="1.500"/></g>`).join(''),
+    bulb: `<g class="k-blink"><path stroke="${Y}" stroke-width="2.500" stroke-linecap="round" d="M24 4v4M9 10l3 3M39 10l-3 3M5 23h4M43 23h-4"/></g><path fill="${Y}" d="M24 11a11 11 0 0 1 6 20v3H18v-3a11 11 0 0 1 6-20z"/><path stroke="${K}" stroke-width="3" stroke-linecap="round" d="M19.500 38h9M21.500 42h5"/>`,
+    gauge: `<path fill="none" stroke="${G}" stroke-width="6" d="M9 33a15 15 0 0 1 8-13"/><path fill="none" stroke="${Y}" stroke-width="6" d="M17.500 19.500a15 15 0 0 1 13 0"/><path fill="none" stroke="${O}" stroke-width="6" d="M31 20a15 15 0 0 1 8 13"/><path class="k-swing" style="--o:50% 100%;--a:-62deg;--b:56deg;--t:2.200s" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" d="M24 33V18"/><circle cx="24" cy="33" r="3.500" fill="var(--ink)"/>`,
+    line: `<path stroke="var(--line)" stroke-width="2" d="M8 38h32M8 28h32M8 18h32"/><path class="k-draw" pathLength="1" fill="none" stroke="${H}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" d="M9 36l8-7 6 3 8-13 8-7"/>`,
+    calendar: `<rect x="9" y="11" width="30" height="28" rx="5" fill="var(--card)" stroke="${H}" stroke-width="2"/><path fill="${H}" d="M9 19v-3a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v3z"/>` + [0, 1, 2, 3, 4, 5].map(i => `<rect class="k-blink" style="--d:${-i * .45}s" x="${13.5 + i % 3 * 8}" y="${23 + (i > 2) * 7}" width="5" height="5" rx="1" fill="${i % 2 ? O : H}"/>`).join(''),
+    week: [0, 1, 2, 3, 4, 5, 6].map(i => `<circle class="k-hop" style="--d:${i * .11}s;--h:-11px" cx="${8.5 + i * 5.2}" cy="29" r="2.600" fill="${i > 4 ? O : H}"/>`).join(''),
+    trophy: `<g class="k-beat"><path fill="${Y}" d="M15 9h18v9a9 9 0 0 1-18 0z"/><path fill="none" stroke="${Y}" stroke-width="3" d="M15 12H9q0 9 7 9M33 12h6q0 9-7 9"/><path fill="${Y}" d="M22 26h4v7h-4z"/></g><rect x="15" y="33" width="18" height="6" rx="2" fill="${K}"/><path class="k-blink" fill="#fff" d="M20 12l1.200 2.800 2.800 1.200-2.800 1.200L20 20l-1.200-2.800L16 16l2.800-1.200z"/>`,
+    glass: `<g class="k-flip"><path fill="none" stroke="${H}" stroke-width="2.500" stroke-linejoin="round" d="M14 9h20M14 39h20M16 9q0 10 8 15 8-5 8-15M16 39q0-10 8-15 8 5 8 15"/><path fill="${Y}" d="M19 16h10q-2 4-5 6-3-2-5-6zM18 37q1-6 6-7 5 1 6 7z"/></g>`,
+    swap: `<g class="k-hop" style="--h:-7px"><path fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M17 37V13M10 20l7-7 7 7"/></g><g class="k-hop" style="--h:7px;--d:.4s"><path fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M31 11v24M24 28l7 7 7-7"/></g>`,
+    pin: `<ellipse class="k-beat" cx="24" cy="40" rx="8" ry="2.500" fill="var(--line)"/><g class="k-hop" style="--h:-8px"><path fill="${O}" d="M24 39q-12-13-12-20a12 12 0 0 1 24 0q0 7-12 20z"/><circle cx="24" cy="19" r="4.500" fill="var(--card)"/></g>`,
+    bag: `<rect class="k-hop" style="--h:-9px" x="17" y="13" width="6" height="14" rx="2" fill="${G}"/><circle class="k-hop" style="--h:-11px;--d:.35s" cx="29" cy="18" r="4.500" fill="${O}"/><path fill="${H}" d="M11 20h26l-2.500 20h-21z"/><path class="k-swing" fill="none" stroke="#fff" stroke-width="2" d="M18 24q0 7 6 7t6-7"/>`,
+    plane: `<circle cx="24" cy="24" r="12" fill="${H}"/><path fill="${G}" d="M16 18q5-5 9-3t2 6-7 4-4-7zM27 28q5-2 6 1t-6 5z"/><g class="k-turn" style="--t:5s;transform-box:view-box;transform-origin:24px 24px"><path fill="${Y}" d="M21 3l9 4-9 4 1.500-4z"/><path fill="none" d="M0 0h48v48H0z"/></g>`,
+    wallet: coinAt(25, 13, 7.5, 'k-drop') + `<path fill="${H}" d="M9 19h28a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z"/><path fill="var(--sky)" d="M31 26h9v7h-9a3.500 3.500 0 0 1 0-7z"/><circle class="k-beat" cx="32" cy="29.500" r="1.800" fill="${Y}"/>`,
+    lend: `<circle cx="11" cy="20" r="5" fill="${H}"/><path fill="${H}" d="M3 38q0-11 8-11t8 11z"/><circle cx="37" cy="20" r="5" fill="${O}"/><path fill="${O}" d="M29 38q0-11 8-11t8 11z"/><g class="k-swing" style="--o:50% 340%;--a:-34deg;--b:34deg;--t:1.300s">${coinAt(24, 12, 5)}</g>`,
+    emi: `<circle cx="24" cy="24" r="17" fill="none" stroke="var(--line)" stroke-width="4"/><circle class="k-ring" pathLength="1" cx="24" cy="24" r="17" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round"/><rect class="k-beat" x="18" y="14" width="12" height="20" rx="3" fill="${H}"/><path stroke="#fff" stroke-width="1.500" stroke-linecap="round" d="M22.500 31h3"/>`,
+    brief: `<g class="k-swing" style="--a:-6deg;--b:6deg"><path fill="none" stroke="${K}" stroke-width="3" d="M18 16v-4h12v4"/><rect x="8" y="16" width="32" height="22" rx="4" fill="${P}"/><path stroke="#fff" stroke-width="2" d="M8 26h13M27 26h13"/><rect x="21" y="23" width="6" height="6" rx="1.500" fill="${Y}"/></g>`,
+    coin: `<g class="k-coin">${coinAt(24, 24, 15)}</g>`,
+    cog: `<g class="k-turn" style="--t:6s"><path fill="${H}" d="${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4, p = (r, d) => `${(24 + r * Math.cos(a + d)).toFixed(1)} ${(24 + r * Math.sin(a + d)).toFixed(1)}`; return `${i ? 'L' : 'M'}${p(12, -.3)}L${p(17, -.18)}L${p(17, .18)}L${p(12, .3)}`; }).join('')}z"/><circle cx="24" cy="24" r="5" fill="var(--fill)"/></g>`,
+    phone: `<g class="k-swing" style="--o:50% 50%;--a:-7deg;--b:7deg;--t:.5s"><rect x="15" y="7" width="18" height="34" rx="4" fill="${H}"/><rect x="17.500" y="11" width="13" height="23" rx="1.500" fill="var(--card)"/><circle cx="24" cy="37.500" r="1.500" fill="#fff"/></g>`,
+  };
+  const art = k => `<span class="art" aria-hidden="true"><svg viewBox="0 0 48 48">${ART[k]}</svg></span>`;
+  /* Which picture goes with which heading. */
+  const HEADS = { 'Last six months': 'months', cath: 'pie', listh: 'receipt', 'Total expenses': 'total', 'What stands out': 'bulb', 'Budget and forecast': 'gauge', 'Everyday spending so far': 'line', 'Day by day': 'calendar', 'Average by weekday': 'week', 'Biggest everyday expenses': 'trophy', 'Since you started': 'glass', 'Category changes': 'swap', 'Cost of each location': 'pin', 'What you buy most': 'bag', 'Income and expenses': 'wallet', 'Lent and borrowed': 'lend', 'Loan repayment': 'emi', 'Work expenses': 'brief', Trips: 'plane', formh: 'coin', whereh: 'pin', cashh: 'wallet', triph: 'plane', prodh: 'emi', seth: 'cog', budh: 'gauge', imph: 'receipt', phoneh: 'phone' };
+  document.querySelectorAll('h2').forEach(h => {
+    const k = HEADS[h.id] || HEADS[h.textContent]; if (!k) return;
+    const d = document.createElement('div'); d.className = 'hd'; h.before(d); d.innerHTML = art(k); d.append(h);
+  });
+  const CATS = {
+    food: '<path d="M3 12h18a9 8 0 0 1-18 0zM8 21h8"/><path class="k-rise" d="M9 8q-1.500-2 0-4"/><path class="k-rise" style="--d:-.8s" d="M14 8q-1.500-2 0-4"/>',
+    commute: '<g class="k-hop" style="--h:-1.500px"><path d="M3 16v-4l2.500-6h10l4.500 6h1v4zM5 11h13M11 6v5"/></g><circle cx="7" cy="17.500" r="2.200"/><circle cx="17" cy="17.500" r="2.200"/><path class="k-blink" d="M0 9h2M-1 13h2"/>',
+    groceries: '<path d="M3 11h18l-2 10H5z"/><path d="M8 14.500v3M12 14.500v3M16 14.500v3"/><path class="k-hop" style="--h:-3px" d="M12 11q-5-5 0-9 5 4 0 9z"/>',
+    rent: '<path d="M3 12l9-8 9 8M6 10v10h12V10"/><path class="k-blink" d="M10 20v-5h4v5"/>',
+    bills: '<path class="k-blink" style="--d:-.6s" d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    flights: '<g class="k-swing" style="--o:50% 50%;--a:-7deg;--b:9deg"><path d="M21 3L3 10.500l6 3 3 6zM9 13.500l5-4.500"/></g>',
+    shopping: '<path d="M5 8h14l1 13H4z"/><path class="k-swing" style="--o:50% 100%;--a:-8deg;--b:8deg" d="M8.500 10V7a3.500 3.500 0 0 1 7 0v3"/>',
+    'personal care': '<g class="k-snip" style="transform-origin:50% 45%"><path d="M7.500 16.500L18 4"/><circle cx="6" cy="18.500" r="2.500"/></g><g class="k-snip" style="--a:9deg;--b:-9deg;transform-origin:50% 45%"><path d="M16.500 16.500L6 4"/><circle cx="18" cy="18.500" r="2.500"/></g>',
+    health: '<path class="k-beat" d="M12 20Q3 14 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500Q21 14 12 20z"/>',
+    fun: '<path class="k-turn" style="--t:5s" d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',
+    gifts: '<path d="M4 12h16v9H4zM12 12v9"/><g class="k-hop" style="--h:-3.500px"><path d="M3 8h18v4H3zM12 8q-6-1-4-4t4 4q2-7 4-4t-4 4"/></g>',
+    deposit: '<path d="M5 11h14v10H5z"/><path class="k-hop" style="--h:-2.500px" d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>',
+    'loan repayment': '<circle class="k-ring" pathLength="1" cx="12" cy="12" r="9.500"/><path class="k-beat" d="M9.500 7h5v10h-5z"/>',
+    income: '<path d="M4 15v5h16v-5"/><path class="k-hop" style="--h:4px" d="M12 3v11M7.500 9.500L12 14l4.500-4.500"/>',
+    loan: '<path class="k-hop" style="--h:-3px" d="M4 8h15M15 4l4 4-4 4"/><path class="k-hop" style="--h:3px;--d:.4s" d="M20 16H5M9 12l-4 4 4 4"/>',
+    work: '<g class="k-swing" style="--a:-6deg;--b:6deg"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></g>',
+    other: '<circle class="k-hop" cx="5" cy="13" r="1.500"/><circle class="k-hop" style="--d:.15s" cx="12" cy="13" r="1.500"/><circle class="k-hop" style="--d:.3s" cx="19" cy="13" r="1.500"/>',
+  };
+  const cic = k => `<span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24">${CATS[String(k).toLowerCase()] || CATS.other}</svg></span>`;
+  $('town').setAttribute('d', [0, 1200].map(o => `M${o} 110V70h50V40h46v30h34V18h54v52h40V48h70v-20h36v42h52V8h30v62h60V44h64v26h36V24h58v46h70V52h48V34h40v36h62V14h50v56h54V40h76v30h50V26h44v44H${o + 1200}v40z`).join(''));
+
+  /* Pictures and bars play only while they are on screen; sections, rows and amounts come in as you reach them. */
+  const PLAY = '.art,.cic,.share,.cats,.meter,.cols,#pace,#road', COME = 'main section:not(.split),main li,main tbody tr,main .row,.cats>div,main .trip,.cal button,.split .two>button', NUMS = 'main .big,.two strong,.trip>button strong';
+  const playing = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('live', x.isIntersecting)), { rootMargin: '40px' });
+  let stage = performance.now();
+  const coming = new IntersectionObserver(l => {
+    let i = 0;
+    l.forEach(({ target: n, isIntersecting: on }) => {
+      const first = !n._seen; n._seen = true;
+      if (!on) return;
+      coming.unobserve(n);
+      if (first && performance.now() - stage > 1500) return;
+      if (n.matches(NUMS)) { countUp(n); return; }
+      if (n.matches('section')) { n.animate([{ transform: 'translateY(46px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: EASE }); return; }
+      const cell = n.matches('.cal button');
+      n.animate([{ transform: cell ? 'scale(.3)' : 'translateX(-34px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: cell ? 360 : 460, delay: Math.min(i++, 30) * (cell ? 14 : 45), easing: cell ? 'cubic-bezier(.3,1.6,.6,1)' : EASE, fill: 'backwards' });
+    });
+  }, { rootMargin: '0px 0px -5% 0px' });
+  /* Amounts run up to their value. The run stops at once if the app writes a newer one. */
+  function countUp(n) {
+    const end = n.textContent, to = Number(end.replace(/[^\d.]/g, ''));
+    if (n.childElementCount || !/^[₹\d,.]+$/.test(end) || !to) return;
+    const t0 = performance.now(); let last = end;
+    (function step() {
+      if (n.textContent !== last) return;
+      const p = Math.min(1, (performance.now() - t0) / 750);
+      last = n.textContent = p < 1 ? inr(Math.round(to * (1 - (1 - p) ** 3))) : end;
+      if (p < 1) requestAnimationFrame(step);
+    })();
+  }
+  const look = () => {
+    document.querySelectorAll(PLAY).forEach(n => { if (!n._play) { n._play = true; playing.observe(n); } });
+    if (!calm.matches && !document.body.classList.contains('loading')) document.querySelectorAll(COME + ',' + NUMS).forEach(n => { if (!n._come) { n._come = true; coming.observe(n); } });
+  };
+  /* A new tab or month plays its sections again. */
+  const replay = root => { stage = performance.now(); root.querySelectorAll('section,.big').forEach(n => { n._come = n._seen = false; coming.unobserve(n); }); look(); };
+  let looking = 0;
+  new MutationObserver(() => { if (!looking) looking = requestAnimationFrame(() => { looking = 0; look(); }); }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['class'] });
+  /* Battery: with no touch or scroll for 12 seconds the screen goes still, so the display can slow right down. Below 20% it stays still. */
+  let low = false, idleTimer;
+  const wake = () => {
+    clearTimeout(idleTimer);
+    document.body.classList.toggle('idle', low);
+    if (!low) idleTimer = setTimeout(() => document.body.classList.add('idle'), 12e3);
+  };
+  ['pointerdown', 'pointermove', 'scroll', 'keydown', 'touchmove'].forEach(k => addEventListener(k, wake, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) document.body.classList.add('idle'); else wake(); });
+  if (navigator.getBattery) navigator.getBattery().then(b => { const see = () => { low = !b.charging && b.level < .2; wake(); }; ['levelchange', 'chargingchange'].forEach(k => b.addEventListener(k, see)); see(); }).catch(() => {});
+  wake();
+  /* A short tick from the phone's motor on the taps that matter. */
+  const buzz = ms => { try { if (!calm.matches && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
 
   /* ---------- drawing ---------- */
   function draw() {
@@ -632,7 +812,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     list.filter(e => !held(e)).forEach(e => (g[e[key]] = g[e[key]] || []).push(e));
     const rows = Object.entries(g).map(([k, v]) => [k, sum(v)]).sort((a, b) => b[1] - a[1]);
     el.style.setProperty('--bars', fill);
-    el.innerHTML = rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
+    el.innerHTML = rows.map(([k, v]) => `<div>${key === 'category' ? cic(k) : ''}<b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
     grow(el, 'width');
   }
   /* Bars and columns grow when they come into view. */
@@ -660,7 +840,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     grow($('cols'), 'height');
   }
 
-  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}</strong><small><span class="dot" style="--c:${color(repay(e) ? REPAY : e.location)}"></span>${esc([repay(e) ? '' : e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
+  const rowOf = (e, inTrip) => `<button class="row ${e.id === fresh ? 'new' : ''} ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}">${cic(e.category)}<b>${esc(e.note || e.category)}</b><strong>${inr(e.amount)}</strong><small><span class="dot" style="--c:${color(repay(e) ? REPAY : e.location)}"></span>${esc([repay(e) ? '' : e.location, e.note ? e.category : '', e.amount < 0 ? 'money back' : '', inTrip ? nice(e.date) : e.trip || '', held(e) ? 'not counted' : ''].filter(Boolean).join(', '))}</small></button>`;
 
   function drawTrips() {
     const now = today();
@@ -685,7 +865,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   const newest = l => l.map((e, i) => [e, i]).sort((a, b) => b[0].date.localeCompare(a[0].date) || b[1] - a[1]).map(x => x[0]);
   const WAYS = { income: [], loan: ['I gave', 'I got'], work: ['I paid', 'Company paid back'] };
   const wayOf = e => e.kind === 'income' ? 'Income' : WAYS[e.kind][e.amount < 0 ? 1 : 0];
-  const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}"><b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}</strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
+  const cashRow = e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-cid="${esc(e.id)}">${cic(e.kind)}<b>${esc(e.note || wayOf(e))}</b><strong>${inr(Math.abs(e.amount))}</strong><small>${esc([e.note ? wayOf(e) : '', nice(e.date)].filter(Boolean).join(', '))}</small></button>`;
 
   function drawPurse() {
     const now = today().slice(0, 7), y = month.slice(0, 4), one = moneySpan === 'month', at = one ? month : moneySpan === 'year' ? y : '';
@@ -943,6 +1123,12 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     drawPace(daily, mine.filter(e => e.date.startsWith(prevM)).filter(everyday), len, upto, prevM);
   }
 
+  /* The lines draw themselves when the chart comes into view. */
+  const drawn = new IntersectionObserver(l => l.forEach(x => {
+    if (!x.isIntersecting) return;
+    drawn.unobserve(x.target);
+    x.target.querySelectorAll('.run').forEach((p, i) => { const n = p.getTotalLength(); if (n) p.animate([{ strokeDasharray: n, strokeDashoffset: n }, { strokeDasharray: n, strokeDashoffset: 0 }], { duration: 1500, delay: i * 250, easing: 'ease-in-out', fill: 'backwards' }); });
+  }), { threshold: .3 });
   function drawPace(cur, old, len, upto, prevM) {
     const svg = $('pace'), W = svg.clientWidth, H = 210, bottom = H - 24, n = Math.max(len, lastDay(prevM));
     if (!W) return;
@@ -955,9 +1141,13 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     const tag = (l, i, t, cls) => l.length ? `<text class="${cls}" x="${Math.min(W - 4, Math.max(90, x(i)))}" y="${y(l[i]) - 10}" text-anchor="end">${t} ${short(l[i])}</text>` : '';
     const close = b.length && a.length && Math.abs(y(a[last]) - y(b[b.length - 1])) < 18 && x(last) > W - 110;
     svg.innerHTML = `<path d="M0 ${bottom}H${W}" stroke="var(--line)"/><text x="4" y="${H - 6}">1</text><text x="${W / 2}" y="${H - 6}" text-anchor="middle">${Math.round(n / 2)}</text><text x="${W - 4}" y="${H - 6}" text-anchor="end">${n}</text>`
-      + `<path d="${line(b)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linejoin="round"/><path d="${line(a)}" fill="none" stroke="var(--home)" stroke-width="2" stroke-linejoin="round"/>`
-      + mark(b, b.length - 1, 'var(--soft)') + mark(a, last, 'var(--home)') + (close ? '' : tag(b, b.length - 1, mn(prevM), '')) + tag(a, last, mn(month), 'now')
+      + `<path class="run" d="${line(b)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linejoin="round"/><path class="run" d="${line(a)}" fill="none" stroke="var(--home)" stroke-width="2" stroke-linejoin="round"/>`
+      + (a.length ? `<circle class="ping" cx="${x(last)}" cy="${y(a[last])}" r="5" fill="var(--home)"/>` : '') + mark(b, b.length - 1, 'var(--soft)') + mark(a, last, 'var(--home)') + (close ? '' : tag(b, b.length - 1, mn(prevM), '')) + tag(a, last, mn(month), 'now')
       + `<path id="hair" stroke="var(--soft)" d=""/>`;
+    const key = line(a) + line(b);
+    if (!calm.matches && key !== svg.dataset.key) {
+      svg.dataset.key = key; drawn.disconnect(); drawn.observe(svg);
+    }
     svg.onpointermove = ev => {
       const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left - 4) / (W - 8) * (n - 1)))), t = $('tip');
       $('hair').setAttribute('d', `M${x(i)} 0V${bottom}`);
@@ -1115,7 +1305,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     month = e.date.slice(0, 7); fresh = e.id;
     if (scope && !inScope(e)) scope = '';
     $('q').value = '';
-    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); if (!old) coin(); store(e, old); }
+    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); buzz([12, 60, 18]); if (!old) coin(); store(e, old); }
   }
   $('f').onsubmit = ev => { ev.preventDefault(); submit(false); };
   $('more').onclick = () => submit(true);
@@ -1301,8 +1491,10 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     $('tab-' + v).onclick = () => {
       view = v;
       ['overview', 'insights', 'trips', 'money'].forEach(k => { $(k).hidden = k !== v; $('tab-' + k).setAttribute('aria-pressed', k === v); });
+      $('pace').dataset.key = ''; document.querySelectorAll('#' + v + ' [data-key]').forEach(n => { n.dataset.key = ''; });
       draw();
-      arrive([...$(v).querySelectorAll('section')].slice(0, 5), 22, 55);
+      replay($(v)); buzz(8);
+      if (scrollY > 500) scrollTo({ top: $('two').getBoundingClientRect().top + scrollY - 40 });
     };
   });
   let lastW = 0;
@@ -1382,13 +1574,20 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   $('add').onclick = () => openForm();
   /* The month slides the way you went, and its expenses follow. */
   const turn = m => {
-    const way = m > month ? 1 : -1; month = m; draw();
+    const way = m > month ? 1 : -1; month = m; stage = performance.now(); draw(); buzz(8);
     if (calm.matches) return;
     $('mon').animate([{ transform: `translateX(${way * 34}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: EASE });
-    if (view === 'overview') arrive([...$('list').children].slice(0, 12), 16, 22);
   };
   $('prev').onclick = () => turn(shift(month, -1));
   $('next').onclick = () => turn(shift(month, 1));
+  /* Swipe the picture sideways to change the month. */
+  let downAt = null;
+  hero.addEventListener('touchstart', ev => { const t = ev.touches[0]; downAt = ev.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true });
+  hero.addEventListener('touchend', ev => {
+    if (!downAt) return;
+    const t = ev.changedTouches[0], dx = t.clientX - downAt[0], dy = t.clientY - downAt[1]; downAt = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) $(dx > 0 ? 'prev' : 'next').click();
+  }, { passive: true });
   $('two').onclick = ev => { const b = ev.target.closest('[data-scope]'); if (b) { scope = scope === b.dataset.scope ? '' : b.dataset.scope; draw(); } };
   $('clear').onclick = () => { scope = ''; draw(); };
   $('cols').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b) { $('tip').hidden = true; turn(b.dataset.m); } };
