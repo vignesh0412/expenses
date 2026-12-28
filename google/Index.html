@@ -194,6 +194,56 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 #toast:not(:popover-open){display:none}
 #toast button{color:inherit;font-weight:700;padding:0 12px;text-decoration:underline}
 @keyframes rise2{from{transform:translate(-50%,30px);opacity:0}}
+/* ---------- motion: the sky follows the clock, and each location moves in its own way ---------- */
+.hero[data-sky=dawn]{background:linear-gradient(var(--sky) 30%,color-mix(in oklab,var(--sky2) 62%,#ff9d6e))}
+.hero[data-sky=dusk]{background:linear-gradient(color-mix(in oklab,var(--sky) 80%,#2a1250) 25%,color-mix(in oklab,var(--sky2) 50%,#f0683c))}
+.hero[data-sky=night]{background:linear-gradient(color-mix(in oklab,var(--sky) 34%,#050a1c),color-mix(in oklab,var(--sky2) 42%,#0a1330))}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:210px;z-index:-1;pointer-events:none;background:linear-gradient(#070d2400,#070d2499);opacity:0;transition:opacity 1s}
+.hero[data-sky=night]::after{opacity:1}.hero[data-sky=dusk]::after{opacity:.35}
+#air{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+#air i{position:absolute;display:block}
+.cloud{width:190px;height:54px;top:var(--y);left:-200px;opacity:.13;animation:sail var(--t) linear var(--d) infinite}
+.cloud svg,.flock svg{width:100%;height:100%;display:block}
+.cloud svg{fill:#fff}
+@keyframes sail{to{transform:translateX(calc(100vw + 420px))}}
+.flock{width:84px;height:36px;top:60%;left:-100px;opacity:.75;animation:flock 34s linear 3s infinite}
+.flock svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.flock path{animation:flap .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}.flock path:nth-child(2n){animation-delay:-.3s}
+@keyframes flock{45%,to{transform:translate(calc(100vw + 220px),-70px)}}
+@keyframes flap{to{transform:scaleY(.25)}}
+.stars{inset:0;animation:twinkle 3.4s ease-in-out var(--d) infinite alternate}
+@keyframes twinkle{from{opacity:.25}to{opacity:.95}}
+.comet{top:12%;left:78%;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,#fff0);opacity:0;animation:comet 11s ease-in 2s infinite}
+@keyframes comet{0%{transform:rotate(-24deg) translateX(0);opacity:0}1%{opacity:.9}7%,to{transform:rotate(-24deg) translateX(-420px);opacity:0}}
+[data-sky=night] :is(.cloud,.flock),.hero:not([data-sky=night]) :is(.stars,.comet){display:none!important}
+[data-sky=dusk] .cloud{opacity:.2}
+.orb{transition:transform 1.4s var(--ease)}.orb .pit{opacity:0}
+.halo{opacity:.2;transform-box:fill-box;transform-origin:center;animation:halo 3.6s ease-in-out infinite alternate}@keyframes halo{to{transform:scale(1.22);opacity:.08}}
+[data-sky=dawn] .orb,[data-sky=dusk] .orb{transform:translateY(26px)}
+[data-sky=dusk] .orb .disc{fill:#ffb03b}[data-sky=night] .orb .disc,[data-sky=night] .halo{fill:#f4efdc}[data-sky=night] .orb .pit{opacity:.5}
+.sway{animation:sway 3.8s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.8deg)}}
+.cruise{animation:cruise 26s ease-in-out infinite alternate}@keyframes cruise{from{transform:translateX(-70px)}to{transform:translateX(150px)}}
+.flag{animation:flag 1.1s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:0 50%}@keyframes flag{from{transform:skewY(-7deg)}to{transform:skewY(8deg) scaleX(.86)}}
+.kite{animation:kite 5s ease-in-out infinite alternate}@keyframes kite{to{transform:translate(20px,-14px) rotate(9deg)}}
+.beam{animation:beam 6s ease-in-out infinite;transform-origin:662px 36px}@keyframes beam{0%,to{transform:scaleX(1);opacity:.42}50%{transform:scaleX(-1);opacity:.3}25%,75%{transform:scaleX(.08);opacity:.6}}
+.cars{fill:none;stroke-width:4;stroke-linecap:round;animation:cars 9s linear infinite}.cars.b{animation-duration:12s;animation-direction:reverse}@keyframes cars{to{stroke-dashoffset:-520}}
+.fall{animation:fall var(--t) linear var(--d) infinite}@keyframes fall{from{transform:translate(0,-20px)}to{transform:translate(-46px,210px)}}
+.mist{animation:mist 15s ease-in-out infinite alternate}@keyframes mist{to{transform:translateX(90px)}}
+.blink{animation:blink 1.5s steps(2,jump-none) infinite}@keyframes blink{to{opacity:.1}}
+.lamp{animation:twinkle 2.6s ease-in-out var(--d) infinite alternate}
+/* scrolling sinks the picture and lifts the total */
+@supports(animation-timeline:scroll()){@media(prefers-reduced-motion:no-preference){
+  .scene{animation:sink linear both;animation-timeline:scroll(root);animation-range:0 420px}@keyframes sink{to{translate:0 70px}}
+  .total{animation:lift linear both;animation-timeline:scroll(root);animation-range:0 260px;transform-origin:0 50%}@keyframes lift{to{scale:.86;opacity:.35}}
+}}
+/* nothing off screen or behind a form keeps moving */
+.still :is(#air,.scene) *{animation-play-state:paused!important}
+.roll{display:flex}.roll span{height:1.05em;overflow:hidden;white-space:pre}.roll i{display:block;font-style:normal;height:1.05em}
+@supports(anchor-name:--t){.tabs{position:relative;anchor-scope:--t}.tabs button{position:relative;z-index:1}
+  .tabs button[aria-pressed=true]{anchor-name:--t;background:none;box-shadow:none}
+  .tabs::before{content:"";position:absolute;position-anchor:--t;left:anchor(left);right:anchor(right);top:anchor(top);bottom:anchor(bottom);border-radius:10px;background:var(--card);box-shadow:0 1px 4px #0002;transition:left .38s var(--ease),right .38s var(--ease)}}
+.add svg{transition:transform .35s var(--ease)}.add:hover svg,.add:active svg{transform:rotate(90deg)}
+.coin{position:fixed;z-index:30;left:0;top:0;pointer-events:none}.coin b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sun);color:var(--sunink);font:800 24px/1 var(--head);box-shadow:inset 0 0 0 3px #e09a00}
 .loading .total,.loading .split strong{opacity:.4;animation:pulse 1s infinite alternate}
 @keyframes pulse{to{opacity:.8}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
@@ -201,17 +251,20 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 </head>
 <body class="loading">
 
-<header class="hero">
+<header class="hero" data-sky="day">
+  <div id="air" aria-hidden="true"></div>
   <svg class="scene" id="sea" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="664" cy="92" r="46" fill="#ffc83d"/>
+    <g class="orb"><circle class="halo" cx="664" cy="92" r="60" fill="#ffc83d"/><circle class="disc" cx="664" cy="92" r="46" fill="#ffc83d"/><g class="pit" fill="#cfc8ae"><circle cx="652" cy="82" r="8"/><circle cx="677" cy="96" r="5"/><circle cx="659" cy="107" r="6"/></g></g>
     <g fill="#0b3b86" opacity=".55"><path d="M0 210V128h34v-22h30v34h26V84h22V70h10v14h20v62h36v-40h42v30h24V96h36v50h40v-24h30v88zM1040 210v-72h30v-30h34v44h20V90h18V74h8v16h24v58h26v62z"/></g>
     <g stroke="#fff" stroke-width="1.6" fill="none" opacity=".9" id="cables"></g>
     <g fill="#fff"><path d="M560 28l7 0 13 120h-9L563.500 70 556 148h-9zM760 28l7 0 13 120h-9L763.500 70 756 148h-9z"/><path d="M330 141h680v7H330z"/><path d="M400 148h7v30h-7zM480 148h7v30h-7zM660 148h7v30h-7zM860 148h7v30h-7zM940 148h7v30h-7z"/></g>
+    <path class="cars" d="M330 138H1010" stroke="#ffc83d" stroke-dasharray="7 81 5 123 7 44 9 244"/><path class="cars b" d="M330 138H1010" stroke="#ff8f7a" stroke-dasharray="6 131 8 63 5 307"/>
+    <g fill="#ffe3a0"><circle class="blink" cx="563.5" cy="26" r="3"/><circle class="blink" cx="763.5" cy="26" r="3"/></g>
     <g class="waves b"><path id="w1" fill="#0d479f"/></g>
     <g class="waves"><path id="w2" fill="#093a86"/></g>
   </svg>
   <svg class="scene off" id="hills" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="690" cy="66" r="42" fill="#ffc83d"/>
+    <g class="orb"><circle class="halo" cx="690" cy="66" r="56" fill="#ffc83d"/><circle class="disc" cx="690" cy="66" r="42" fill="#ffc83d"/><g class="pit" fill="#cfc8ae"><circle cx="678" cy="56" r="8"/><circle cx="703" cy="70" r="5"/><circle cx="685" cy="81" r="6"/></g></g>
     <path fill="#c4532c" d="M0 210V120c90-60 170-70 260-20 80-70 190-80 290 0 110-60 200-50 300 10 100-70 230-70 350-20v120z"/>
     <path fill="#8f3218" d="M0 210v-50c130-60 250-50 380-10 130-50 260-50 390 0 140-50 280-50 430-10v70z"/>
     <path fill="#5f1f0f" d="M0 178h1200v32H0z"/><path fill="#fff" opacity=".5" d="M0 176h1200v2H0z"/>
@@ -464,10 +517,16 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   /* ---------- the picture behind the total, chosen by the location ---------- */
   const at = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
   const fill = (c, d) => `<path fill="${c}" d="${d}"/>`;
-  const sun = (x, y, c) => `<circle cx="${x}" cy="${y}" r="40" fill="${c || '#ffc83d'}"/>`;
-  const palm = (x, y, s, c) => at(x, y, s, `<path d="M0 0q-6-42 5-80" stroke="${c}" stroke-width="6" fill="none"/>` + fill(c, 'M5-80q-22-18-44 6q20-8 44-6q-32 4-36 34q14-24 36-34q4 14-4 32q14-14 4-32q26 4 34 32q0-28-34-32q24-6 44 8q-16-26-44-8q-2-20-24-26q18 8 24 26q6-18 26-22q-22-4-26 22z'));
-  const tree = (x, y, s, c) => at(x, y, s, fill(c, 'M-3 0v-24h6v24z') + `<circle cy="-36" r="20" fill="${c}"/><circle cx="-14" cy="-26" r="13" fill="${c}"/><circle cx="14" cy="-27" r="14" fill="${c}"/>`);
-  const pine = (x, y, s, c) => at(x, y, s, fill(c, 'M0-60l14 24h-7l12 20h-8l11 16h-44l11-16h-8l12-20h-7z'));
+  const sun = (x, y, c) => `<g class="orb"><circle class="halo" cx="${x}" cy="${y}" r="54" fill="#ffc83d"/><circle class="disc" cx="${x}" cy="${y}" r="40" fill="${c || '#ffc83d'}"/><g class="pit" fill="#cfc8ae"><circle cx="${x - 11}" cy="${y - 9}" r="7"/><circle cx="${x + 12}" cy="${y + 4}" r="5"/><circle cx="${x - 4}" cy="${y + 14}" r="6"/></g></g>`;
+  /* Things that move: plants in the wind, traffic, flakes or petals, lit windows. */
+  const sway = (x, s) => `<g class="sway" style="animation-delay:${-(x % 7) / 2}s;animation-duration:${3.2 + x % 5 / 3}s">${s}</g>`;
+  const cars = (d, a, b) => `<path class="cars" d="${d}" stroke="${a}" stroke-dasharray="7 81 5 123 7 44 9 244"/><path class="cars b" d="${d}" stroke="${b}" stroke-dasharray="6 131 8 63 5 307"/>`;
+  const falling = (n, c, r) => `<g fill="${c}">${Array.from({ length: n }, (_, i) => `<circle class="fall" cx="${415 + i * 397 % 420}" cy="0" r="${r + i % 3 * .6}" style="--t:${5 + i * 7 % 5}s;--d:${-(i * 1.7 % 9)}s"/>`).join('')}</g>`;
+  const lamps = (c, l) => `<g fill="${c}">${l.map(([x, y], i) => `<circle class="lamp" cx="${x}" cy="${y}" r="3" style="--d:${-(i * .7 % 3)}s"/>`).join('')}</g>`;
+  const kites = l => l.map(([x, y, c], i) => `<g class="kite" style="animation-delay:${-i * 1.6}s"><path fill="${c}" d="M${x} ${y}l11 14-11 16-11-16z"/><path fill="none" stroke="#fff" opacity=".6" d="M${x} ${y + 30}q-8 14 2 24t0 26"/></g>`).join('');
+  const palm = (x, y, s, c) => at(x, y, s, sway(x, `<path d="M0 0q-6-42 5-80" stroke="${c}" stroke-width="6" fill="none"/>` + fill(c, 'M5-80q-22-18-44 6q20-8 44-6q-32 4-36 34q14-24 36-34q4 14-4 32q14-14 4-32q26 4 34 32q0-28-34-32q24-6 44 8q-16-26-44-8q-2-20-24-26q18 8 24 26q6-18 26-22q-22-4-26 22z')));
+  const tree = (x, y, s, c) => at(x, y, s, sway(x, fill(c, 'M-3 0v-24h6v24z') + `<circle cy="-36" r="20" fill="${c}"/><circle cx="-14" cy="-26" r="13" fill="${c}"/><circle cx="14" cy="-27" r="14" fill="${c}"/>`));
+  const pine = (x, y, s, c) => at(x, y, s, sway(x, fill(c, 'M0-60l14 24h-7l12 20h-8l11 16h-44l11-16h-8l12-20h-7z')));
   const mill = (x, y, s) => at(x, y, s, fill('#fff', 'M-2.500 0L-1.500-84h3L2.500 0z') + `<g transform="translate(0 -84)"><g class="spin" fill="#fff">${[0, 120, 240].map(r => `<path transform="rotate(${r})" d="M-2 0Q-5-22 0-46Q3-22 2 0z"/>`).join('')}</g><circle r="3.500" fill="#fff"/></g>`);
   const waves = (a, b) => `<g class="waves b">${fill(a, wave(168, 10))}</g><g class="waves">${fill(b, wave(184, 9))}</g>`;
   const land = (c, y) => fill(c, `M0 ${y}q150-16 300 0t300 0 300 0 300 0V210H0z`);
@@ -477,24 +536,38 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 
   const SCENES = [
     ['mumbai', /mumbai|bombay|thane/, ''],
-    ['coimbatore', /coimbatore|kovai|pollachi|palladam|tiruppur|tirupur/, '#125a5e #2f9484 #0b3d42 #1f6a62', () => sun(700, 62) + ridge('#2b8577') + fill('#1d6d5f', 'M0 210v-62c90-34 190-40 300-8 90-40 200-44 300-4 100-36 220-38 320 2 90-30 190-32 280-4v76z') + mill(462, 152, .8) + mill(540, 146, 1) + mill(628, 150, .85) + mill(1000, 150, 1) + mill(230, 150, .9) + land('#0f4a40', 158) + palm(420, 168, .85, '#0a3a32') + palm(744, 166, 1, '#0a3a32') + palm(780, 170, .75, '#0a3a32') + palm(150, 168, 1, '#0a3a32') + palm(1090, 168, .9, '#0a3a32')],
-    ['bangalore', /bangalore|bengaluru|mysore|mysuru/, '#4f3a96 #8a63c4 #30235f #573d85', () => sun(740, 58) + fill('#7450b0', 'M0 210V126h50v-24h46v34h40V92h54v40h70v-22h60v30h560v-40h52v26h60V88h50v40h60v-20h98v102z') + fill('#fff', 'M440 152v-46h320v46zM430 98h340v8H430zM540 98V82h120v16zM532 78h136v5H532zM570 78a30 26 0 0 1 60 0zM598 52V38h4v14zM452 98V84h28v14zM456 84a10 9 0 0 1 20 0zM720 98V84h28v14zM724 84a10 9 0 0 1 20 0zM420 152h360v7H420z') + fill('#7450b0', cols(454, 8, 11, 112, 40, 5) + cols(664, 8, 11, 112, 40, 5) + cols(556, 7, 14, 112, 40, 6)) + land('#35246e', 158) + [410, 380, 790, 830, 330, 880, 220, 1010].map((x, i) => tree(x, 164, .8 + i % 3 / 6, i % 2 ? '#d58ae0' : '#2b1d5a')).join('')],
-    ['chennai', /chennai|madras|mahabalipuram|mamallapuram/, '#8f3140 #d3705a #571c28 #934839', () => sun(520, 70) + fill('#c25c50', 'M0 210v-66h60v-20h50v26h70v-34h40v40h110v-18h60v72zM860 210v-60h50v-26h44v30h80v-20h60v26h106v50z') + fill('#fff', 'M640 158l8-104h28l8 104zM642 46h40v8h-40zM648 46V32h28v14zM646 32l16-14 16 14z') + fill('#b3262e', 'M646.500 74l1.500-18h28l1.500 18zM643.500 114l1.500-20h34l1.500 20zM640 154l1.500-20h41l1.500 20z') + fill('#ffe08a', 'M676 36l170-22v36zM648 36L478 14v36z').replace('<path', '<path opacity=".35"') + waves('#6d2434', '#4d1624') + fill('#3b0f1b', 'M452 160q30 12 64 0l-8 14h-48zM482 158v-34l20 30z')],
-    ['delhi', /delhi|gurgaon|gurugram|noida/, '#7d4310 #c47a2e #4d290a #86501c', () => sun(700, 66) + fill('#d89046', 'M0 210v-66h80v-22h60v26h110v-16h90v78zM850 210v-70h70v-20h60v30h100v-22h120v82z') + fill('#fff', `M540 158V56h120v102h-28v-46a32 32 0 0 0-64 0v46zM530 48h140v8H530zM548 38h104v10H548zM566 30h68v8h-68z`) + fill('#c47a2e', 'M548 68h20v4h-20zM632 68h20v4h-20z') + land('#5a300c', 158) + [440, 480, 720, 762, 380, 830].map((x, i) => tree(x, 162, .7 + i % 2 / 6, '#3f2107')).join('')],
-    ['hyderabad', /hyderabad|secunderabad/, '#5a2a66 #a0578f #371840 #6d3a62', () => sun(720, 60) + fill('#8d4a80', 'M0 210v-70h90v-24h60v34h120v-20h90v80zM840 210v-64h80v-30h70v36h90v-22h120v80z') + fill('#fff', 'M536 158V92h128v66h-44v-26a20 20 0 0 0-40 0v26zM530 84h140v8H530zM548 84V72h104v12z' + [526, 658].map(x => `M${x} 158V44h16v114zM${x - 4} 98h24v5h-24zM${x - 4} 66h24v5h-24zM${x - 2} 44a10 14 0 0 1 20 0zM${x + 7} 30v-12h2v12z`).join('')) + fill('#a0578f', arch(556, 84, 12, 10) + arch(576, 84, 12, 10) + arch(596, 84, 12, 10) + arch(616, 84, 12, 10) + arch(634, 84, 12, 10)) + land('#3a1743', 158)],
-    ['kolkata', /kolkata|calcutta|howrah/, '#1b466e #4a86ae #102b45 #2d5a79', () => sun(600, 58) + fill('#3a7199', 'M0 210v-60h70v-22h50v26h90v-16h80v72zM900 210v-62h60v-24h60v30h90v-18h90v74z') + `<g fill="none" stroke="#fff" stroke-width="5"><path d="M330 138h540M330 146h540M340 138Q440 118 474 44Q600 118 726 44Q760 118 860 138"/><path stroke-width="3" d="M474 44v102M726 44v102M474 60l44 78M474 90l-40 48M518 80v58l44-38v38l38-30v30l38-30 0 30 44-58v58l44-78M726 90l40 48M434 110v28M766 110v28"/></g>` + fill('#fff', 'M466 38h16v124h-16zM718 38h16v124h-16z') + waves('#17405f', '#0e2d47')],
-    ['pune', /pune|poona/, '#8f3a1c #d27038 #5a2311 #934c24', () => sun(710, 62) + ridge('#c05a2c') + fill('#fff', 'M500 158V90h36V74h16v-8h22v8h52v-8h22v8h16v16h36v68zM500 90v-8h8v8zM516 90v-8h8v8zM676 90v-8h8v8zM692 90v-8h8v8zM598 66V32h3v34z') + fill('#ffc83d', 'M601 32l26 8-26 9z') + fill('#d27038', arch(582, 158, 36, 56) + arch(520, 124, 10, 18) + arch(670, 124, 10, 18)) + land('#5f1f0f', 158)],
-    ['jaipur', /jaipur|jodhpur|udaipur|jaisalmer|rajasthan/, '#8c2b50 #cf6684 #561a31 #8c4259', () => sun(720, 60) + fill('#bb5574', 'M0 210v-60q160-40 320-4t300-4 300 2 280-2v68z') + fill('#fff', 'M470 158v-52h30V84h34V62h36V44h60v18h36v22h34v22h30v52z' + [[584, 44, 32], [544, 62, 18], [638, 62, 18], [506, 84, 20], [674, 84, 20], [474, 106, 20], [706, 106, 20]].map(([x, y, w]) => `M${x} ${y}a${w / 2} ${w / 2} 0 0 1 ${w} 0z`).join('')) + fill('#cf6684', [66, 90, 114, 138].map((y, r) => Array.from({ length: [4, 6, 9, 11][r] }, (_, i, n = [4, 6, 9, 11][r]) => arch(596 - n * 10 + i * 20 + 5, y + 12, 10, 16)).join('')).join('')) + land('#5a1530', 158)],
+    ['coimbatore', /coimbatore|kovai|pollachi|palladam|tiruppur|tirupur/, '#125a5e #2f9484 #0b3d42 #1f6a62', () => sun(700, 62) + ridge('#2b8577') + fill('#1d6d5f', 'M0 210v-62c90-34 190-40 300-8 90-40 200-44 300-4 100-36 220-38 320 2 90-30 190-32 280-4v76z') + mill(462, 152, .8) + mill(540, 146, 1) + mill(628, 150, .85) + mill(1000, 150, 1) + mill(230, 150, .9) + land('#0f4a40', 158) + palm(420, 168, .85, '#0a3a32') + palm(744, 166, 1, '#0a3a32') + palm(780, 170, .75, '#0a3a32') + palm(150, 168, 1, '#0a3a32') + palm(1090, 168, .9, '#0a3a32') + falling(5, '#d9f3c2', 1.6)],
+    ['bangalore', /bangalore|bengaluru|mysore|mysuru/, '#4f3a96 #8a63c4 #30235f #573d85', () => sun(740, 58) + fill('#7450b0', 'M0 210V126h50v-24h46v34h40V92h54v40h70v-22h60v30h560v-40h52v26h60V88h50v40h60v-20h98v102z') + fill('#fff', 'M440 152v-46h320v46zM430 98h340v8H430zM540 98V82h120v16zM532 78h136v5H532zM570 78a30 26 0 0 1 60 0zM598 52V38h4v14zM452 98V84h28v14zM456 84a10 9 0 0 1 20 0zM720 98V84h28v14zM724 84a10 9 0 0 1 20 0zM420 152h360v7H420z') + fill('#7450b0', cols(454, 8, 11, 112, 40, 5) + cols(664, 8, 11, 112, 40, 5) + cols(556, 7, 14, 112, 40, 6)) + land('#35246e', 158) + [410, 380, 790, 830, 330, 880, 220, 1010].map((x, i) => tree(x, 164, .8 + i % 3 / 6, i % 2 ? '#d58ae0' : '#2b1d5a')).join('') + falling(12, '#e9a6f0', 2.4)],
+    ['chennai', /chennai|madras|mahabalipuram|mamallapuram/, '#8f3140 #d3705a #571c28 #934839', () => sun(520, 70) + fill('#c25c50', 'M0 210v-66h60v-20h50v26h70v-34h40v40h110v-18h60v72zM860 210v-60h50v-26h44v30h80v-20h60v26h106v50z') + fill('#fff', 'M640 158l8-104h28l8 104zM642 46h40v8h-40zM648 46V32h28v14zM646 32l16-14 16 14z') + fill('#b3262e', 'M646.500 74l1.500-18h28l1.500 18zM643.500 114l1.500-20h34l1.500 20zM640 154l1.500-20h41l1.500 20z') + `<path class="beam" fill="#ffe08a" d="M676 36l190-24v48z"/>` + waves('#6d2434', '#4d1624') + `<g class="cruise"><g class="bob">${fill('#3b0f1b', 'M452 160q30 12 64 0l-8 14h-48zM482 158v-34l20 30z')}</g></g>`],
+    ['delhi', /delhi|gurgaon|gurugram|noida/, '#7d4310 #c47a2e #4d290a #86501c', () => sun(700, 66) + fill('#d89046', 'M0 210v-66h80v-22h60v26h110v-16h90v78zM850 210v-70h70v-20h60v30h100v-22h120v82z') + fill('#fff', `M540 158V56h120v102h-28v-46a32 32 0 0 0-64 0v46zM530 48h140v8H530zM548 38h104v10H548zM566 30h68v8h-68z`) + fill('#c47a2e', 'M548 68h20v4h-20zM632 68h20v4h-20z') + land('#5a300c', 158) + [440, 480, 720, 762, 380, 830].map((x, i) => tree(x, 162, .7 + i % 2 / 6, '#3f2107')).join('') + kites([[450, 40, '#fff'], [740, 30, '#ffc83d']])],
+    ['hyderabad', /hyderabad|secunderabad/, '#5a2a66 #a0578f #371840 #6d3a62', () => sun(720, 60) + fill('#8d4a80', 'M0 210v-70h90v-24h60v34h120v-20h90v80zM840 210v-64h80v-30h70v36h90v-22h120v80z') + fill('#fff', 'M536 158V92h128v66h-44v-26a20 20 0 0 0-40 0v26zM530 84h140v8H530zM548 84V72h104v12z' + [526, 658].map(x => `M${x} 158V44h16v114zM${x - 4} 98h24v5h-24zM${x - 4} 66h24v5h-24zM${x - 2} 44a10 14 0 0 1 20 0zM${x + 7} 30v-12h2v12z`).join('')) + fill('#a0578f', arch(556, 84, 12, 10) + arch(576, 84, 12, 10) + arch(596, 84, 12, 10) + arch(616, 84, 12, 10) + arch(634, 84, 12, 10)) + land('#3a1743', 158) + lamps('#ffd98f', [[534, 58], [666, 58], [534, 84], [666, 84], [600, 104]])],
+    ['kolkata', /kolkata|calcutta|howrah/, '#1b466e #4a86ae #102b45 #2d5a79', () => sun(600, 58) + fill('#3a7199', 'M0 210v-60h70v-22h50v26h90v-16h80v72zM900 210v-62h60v-24h60v30h90v-18h90v74z') + `<g fill="none" stroke="#fff" stroke-width="5"><path d="M330 138h540M330 146h540M340 138Q440 118 474 44Q600 118 726 44Q760 118 860 138"/><path stroke-width="3" d="M474 44v102M726 44v102M474 60l44 78M474 90l-40 48M518 80v58l44-38v38l38-30v30l38-30 0 30 44-58v58l44-78M726 90l40 48M434 110v28M766 110v28"/></g>` + fill('#fff', 'M466 38h16v124h-16zM718 38h16v124h-16z') + cars('M330 134H870', '#ffc83d', '#ff8f7a') + waves('#17405f', '#0e2d47')],
+    ['pune', /pune|poona/, '#8f3a1c #d27038 #5a2311 #934c24', () => sun(710, 62) + ridge('#c05a2c') + fill('#fff', 'M500 158V90h36V74h16v-8h22v8h52v-8h22v8h16v16h36v68zM500 90v-8h8v8zM516 90v-8h8v8zM676 90v-8h8v8zM692 90v-8h8v8zM598 66V32h3v34z') + `<g class="flag">${fill('#ffc83d', 'M601 32l26 8-26 9z')}</g>` + fill('#d27038', arch(582, 158, 36, 56) + arch(520, 124, 10, 18) + arch(670, 124, 10, 18)) + land('#5f1f0f', 158)],
+    ['jaipur', /jaipur|jodhpur|udaipur|jaisalmer|rajasthan/, '#8c2b50 #cf6684 #561a31 #8c4259', () => sun(720, 60) + fill('#bb5574', 'M0 210v-60q160-40 320-4t300-4 300 2 280-2v68z') + fill('#fff', 'M470 158v-52h30V84h34V62h36V44h60v18h36v22h34v22h30v52z' + [[584, 44, 32], [544, 62, 18], [638, 62, 18], [506, 84, 20], [674, 84, 20], [474, 106, 20], [706, 106, 20]].map(([x, y, w]) => `M${x} ${y}a${w / 2} ${w / 2} 0 0 1 ${w} 0z`).join('')) + fill('#cf6684', [66, 90, 114, 138].map((y, r) => Array.from({ length: [4, 6, 9, 11][r] }, (_, i, n = [4, 6, 9, 11][r]) => arch(596 - n * 10 + i * 20 + 5, y + 12, 10, 16)).join('')).join('')) + land('#5a1530', 158) + kites([[440, 44, '#ffc83d'], [768, 34, '#fff'], [724, 96, '#ffb3c4']])],
     ['agra', /agra|lucknow/, '#2b5580 #7199b8 #1a344f #456480', () => sun(740, 56) + fill('#fff', 'M520 150v-52h50V84h60v14h50v52zM566 84q-14-34 34-52 48 18 34 52zM598 34V18h4v16zM530 98a14 14 0 0 1 28 0zM642 98a14 14 0 0 1 28 0zM480 150h240v8H480z' + [492, 700].map(x => `M${x} 150l2-84h6l2 84zM${x - 1} 66a6 8 0 0 1 12 0z`).join('')) + fill('#7199b8', arch(586, 150, 28, 46) + arch(534, 150, 14, 22) + arch(652, 150, 14, 22) + arch(534, 122, 14, 18) + arch(652, 122, 14, 18)) + land('#1f4a45', 158) + [430, 456, 744, 770].map(x => pine(x, 164, .7, '#17393a')).join('')],
-    ['kerala', /kerala|kochi|cochin|alleppey|alappuzha|kumarakom|trivandrum|thiruvananthapuram|kozhikode|calicut|thrissur|palakkad/, '#0d5c45 #35977a #083a2c #20654f', () => sun(690, 62) + fill('#2a8266', 'M0 210v-66q150-34 300-6t300-6 300 4 300-4v78z') + [120, 300, 418, 452, 752, 786, 930, 1080].map((x, i) => palm(x, 158, .8 + i % 3 / 6, '#0a3f30')).join('') + fill('#0a3f30', 'M0 154h1200v14H0z') + `<g class="bob">${fill('#fff', 'M510 156q90 26 184 0l14-10-24 32q-80 14-160 0l-26-32z') + fill('#ffe3a3', 'M536 154v-20q66-44 130 0v20z') + fill('#0d5c45', cols(552, 5, 22, 136, 14, 12))}</g>` + waves('#0b4a3a', '#073428')],
-    ['snow', /manali|shimla|ladakh|\bleh\b|kashmir|srinagar|gulmarg|himalaya|himachal|sikkim|gangtok|darjeeling|nainital|mussoorie|rishikesh|dehradun|uttarakhand|nepal|kathmandu|switzerland|bhutan|spiti|kasol/, '#234a80 #6594c8 #152d4f #3e618a', () => sun(520, 58) + fill('#4a78ad', 'M0 210v-70l110-66 90 58 110-84 120 92 100-60 130 70 120-96 130 92 100-58 90 62 100-50v110z') + fill('#33609a', 'M300 210l170-130 80 60 100-108 150 128 70-44 120 94z') + fill('#fff', 'M650 32l-46 50 18-4 14 14 16-14 16 16 12-14 18 6zM470 80l-34 26 16 0 12 8 12-10 18 6zM780 38l-30 26 14 0 12 10 12-10 20 8z') + land('#17365f', 160) + [400, 430, 462, 740, 770, 798, 330, 860, 200, 1000].map((x, i) => pine(x, 168, .7 + i % 3 / 5, '#0f2747')).join('')],
-    ['hillstation', /ooty|udhagamandalam|coonoor|munnar|kodaikanal|coorg|madikeri|wayanad|yercaud|valparai|lonavala|khandala|mahabaleshwar|panchgani|matheran|chikmagalur|shillong|meghalaya|assam/, '#2c5f2e #6da04a #1b3d1e #47692f', () => sun(690, 58) + fill('#5a9043', 'M0 210v-70q120-66 260-26 120-70 280 0 130-60 260 0 160-56 400 4v92z') + fill('#3f7836', 'M0 210v-46q200-60 420-14 180-56 380 0 200-50 400-6v66z') + `<g fill="none" stroke="#8fc162" stroke-width="3" opacity=".7">${[0, 1, 2, 3].map(i => `<path d="M380 ${162 + i * 10}q200-54 440 ${i * 2}M-20 ${168 + i * 10}q220-44 420-8M800 ${164 + i * 10}q200-40 420 0"/>`).join('')}</g>` + [430, 460, 744, 772].map((x, i) => pine(x, 152 + i % 2 * 5, .8, '#214b22')).join('') + fill('#fff', 'M566 136v-18h54v18z') + fill('#b3452e', 'M560 118l14-16h38l14 16z')],
+    ['kerala', /kerala|kochi|cochin|alleppey|alappuzha|kumarakom|trivandrum|thiruvananthapuram|kozhikode|calicut|thrissur|palakkad/, '#0d5c45 #35977a #083a2c #20654f', () => sun(690, 62) + fill('#2a8266', 'M0 210v-66q150-34 300-6t300-6 300 4 300-4v78z') + [120, 300, 418, 452, 752, 786, 930, 1080].map((x, i) => palm(x, 158, .8 + i % 3 / 6, '#0a3f30')).join('') + fill('#0a3f30', 'M0 154h1200v14H0z') + `<g class="bob">${fill('#fff', 'M510 156q90 26 184 0l14-10-24 32q-80 14-160 0l-26-32z') + fill('#ffe3a3', 'M536 154v-20q66-44 130 0v20z') + fill('#0d5c45', cols(552, 5, 22, 136, 14, 12))}</g>` + waves('#0b4a3a', '#073428') + lamps('#ffe3a3', [[552, 128], [598, 119], [644, 128]])],
+    ['snow', /manali|shimla|ladakh|\bleh\b|kashmir|srinagar|gulmarg|himalaya|himachal|sikkim|gangtok|darjeeling|nainital|mussoorie|rishikesh|dehradun|uttarakhand|nepal|kathmandu|switzerland|bhutan|spiti|kasol/, '#234a80 #6594c8 #152d4f #3e618a', () => sun(520, 58) + fill('#4a78ad', 'M0 210v-70l110-66 90 58 110-84 120 92 100-60 130 70 120-96 130 92 100-58 90 62 100-50v110z') + fill('#33609a', 'M300 210l170-130 80 60 100-108 150 128 70-44 120 94z') + fill('#fff', 'M650 32l-46 50 18-4 14 14 16-14 16 16 12-14 18 6zM470 80l-34 26 16 0 12 8 12-10 18 6zM780 38l-30 26 14 0 12 10 12-10 20 8z') + land('#17365f', 160) + [400, 430, 462, 740, 770, 798, 330, 860, 200, 1000].map((x, i) => pine(x, 168, .7 + i % 3 / 5, '#0f2747')).join('') + falling(22, '#fff', 1.8)],
+    ['hillstation', /ooty|udhagamandalam|coonoor|munnar|kodaikanal|coorg|madikeri|wayanad|yercaud|valparai|lonavala|khandala|mahabaleshwar|panchgani|matheran|chikmagalur|shillong|meghalaya|assam/, '#2c5f2e #6da04a #1b3d1e #47692f', () => sun(690, 58) + fill('#5a9043', 'M0 210v-70q120-66 260-26 120-70 280 0 130-60 260 0 160-56 400 4v92z') + fill('#3f7836', 'M0 210v-46q200-60 420-14 180-56 380 0 200-50 400-6v66z') + `<g fill="none" stroke="#8fc162" stroke-width="3" opacity=".7">${[0, 1, 2, 3].map(i => `<path d="M380 ${162 + i * 10}q200-54 440 ${i * 2}M-20 ${168 + i * 10}q220-44 420-8M800 ${164 + i * 10}q200-40 420 0"/>`).join('')}</g>` + [430, 460, 744, 772].map((x, i) => pine(x, 152 + i % 2 * 5, .8, '#214b22')).join('') + fill('#fff', 'M566 136v-18h54v18z') + fill('#b3452e', 'M560 118l14-16h38l14 16z') + `<g class="mist" fill="#fff" opacity=".16"><ellipse cx="470" cy="132" rx="170" ry="13"/><ellipse cx="700" cy="148" rx="200" ry="11"/></g>`],
     ['beach', /goa|pondicherry|puducherry|gokarna|andaman|vizag|visakhapatnam|mangalore|mangaluru|puri|varkala|kovalam|rameswaram|kanyakumari|daman|diu|alibag|maldives|bali|phuket|sri lanka|thailand|beach/, '#0b5f78 #2f9fa6 #073d4e #1f6b72', () => sun(560, 78) + `<g class="waves b">${fill('#1c8391', wave(118, 6))}</g><g class="waves">${fill('#136f80', wave(136, 7))}</g>` + `<g class="bob">${fill('#fff', 'M640 112q22 9 46 0l-6 10h-34zM662 110V74l22 32z')}</g>` + fill('#ffd98f', 'M0 210v-46q300-22 600-6t600-4v56z') + palm(424, 172, 1.05, '#0a4350') + palm(456, 176, .8, '#0a4350') + palm(766, 172, 1.1, '#0a4350') + palm(190, 172, 1, '#0a4350') + palm(1040, 172, 1, '#0a4350') + fill('#e0562b', 'M560 156q26-34 58 0z') + fill('#fff', 'M588 138h2.500v30h-2.500z')],
-    ['city', /dubai|abu dhabi|singapore|london|new york|san francisco|tokyo|hong kong|kuala lumpur|bangkok|paris|sydney|toronto|doha|ahmedabad|surat|nagpur|indore|bhopal|madurai|trichy|salem|vijayawada|chandigarh|\busa?\b|america|germany|berlin/, '#23407a #5c7fc0 #14264a #3a5388', () => sun(690, 60) + fill('#4a6bab', 'M0 210V120h60V90h50v44h44V76h50v50h60v-30h60v40h50V70h46v54h50V58h40v60h60V80h54v46h60V64h48v60h60V92h56v36h60V74h50v56h60v-34h60v30h82v88z') + fill('#fff', 'M430 158V98h40v60zM478 158V74h34v84zM520 158v-48h38v48zM570 158V54l18-18 18 18v104zM616 158V92h36v66zM664 158V70h30v88zM704 158v-50h46v50zM587 36V18h2v18z') + fill('#5c7fc0', [[438, 106], [486, 84], [528, 118], [580, 64], [624, 100], [671, 80], [714, 116]].map(([x, y]) => [0, 1, 2].map(i => `M${x} ${y + i * 14}h7v7h-7zM${x + 13} ${y + i * 14}h7v7h-7z`).join('')).join('')) + land('#1a2f5c', 158)],
+    ['city', /dubai|abu dhabi|singapore|london|new york|san francisco|tokyo|hong kong|kuala lumpur|bangkok|paris|sydney|toronto|doha|ahmedabad|surat|nagpur|indore|bhopal|madurai|trichy|salem|vijayawada|chandigarh|\busa?\b|america|germany|berlin/, '#23407a #5c7fc0 #14264a #3a5388', () => sun(690, 60) + fill('#4a6bab', 'M0 210V120h60V90h50v44h44V76h50v50h60v-30h60v40h50V70h46v54h50V58h40v60h60V80h54v46h60V64h48v60h60V92h56v36h60V74h50v56h60v-34h60v30h82v88z') + fill('#fff', 'M430 158V98h40v60zM478 158V74h34v84zM520 158v-48h38v48zM570 158V54l18-18 18 18v104zM616 158V92h36v66zM664 158V70h30v88zM704 158v-50h46v50zM587 36V18h2v18z') + fill('#5c7fc0', [[438, 106], [486, 84], [528, 118], [580, 64], [624, 100], [671, 80], [714, 116]].map(([x, y]) => [0, 1, 2].map(i => `M${x} ${y + i * 14}h7v7h-7zM${x + 13} ${y + i * 14}h7v7h-7z`).join('')).join('')) + land('#1a2f5c', 158) + `<circle class="blink" cx="588" cy="16" r="3.500" fill="#ff8f7a"/>` + lamps('#ffd98f', [[441.5, 109.5], [502.5, 101.5], [531.5, 135.5], [596.5, 95.5], [627.5, 103.5], [674.5, 111.5], [730.5, 119.5]])],
   ];
   const plain = ['', null, '#a8391b #dd6a3a #6d2714 #9c4526', () => hillsArt];
   const sceneFor = name => SCENES.find(s => s[1].test(String(name || '').toLowerCase()));
   let sceneNow = 'mumbai', sceneTimer;
+  const hero = document.querySelector('.hero');
+  /* The sky follows the clock: sunrise, day, sunset, then a moon and stars. */
+  function drawSky() { const h = new Date().getHours(); hero.dataset.sky = h < 5 || h > 18 ? 'night' : h < 7 ? 'dawn' : h > 16 ? 'dusk' : 'day'; }
+  const star = n => { const x = n * 61.8 % 100, y = n * n * 7.3 % 72; return `${x < 66 && y < 60 ? 66 + x / 2 : x}% ${y}%`; };
+  $('air').innerHTML = [[9, 62, -10], [26, 88, -52], [40, 74, -34]].map(([y, t, d]) => `<i class="cloud" style="--y:${y}%;--t:${t}s;--d:${d}s"><svg viewBox="0 0 190 54"><path d="M20 54a18 18 0 0 1 4-35 30 30 0 0 1 54-8 24 24 0 0 1 38 8 20 20 0 0 1 34 8 14 14 0 0 1 20 27z"/></svg></i>`).join('')
+    + '<i class="flock"><svg viewBox="0 0 84 36"><path d="M4 22q8-9 13 0q6-9 13 0"/><path d="M34 12q8-9 13 0q6-9 13 0"/><path d="M56 26q7-8 11 0q5-8 11 0"/></svg></i>'
+    + [0, 1, 2].map(k => `<i class="stars" style="--d:${-k * 1.3}s;background:${Array.from({ length: 13 }, (_, i) => `radial-gradient(circle at ${star(i * 3 + k)},#fff ${1 + (i + k) % 3 * .4}px,#fff0 ${2 + (i + k) % 3 * .4}px)`).join(',')}"></i>`).join('') + '<i class="comet"></i>';
+  drawSky(); setInterval(drawSky, 6e4);
+  /* Each layer of the picture rises into place, back to front. */
+  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+  const arrive = (els, y, gap) => { if (!calm.matches) [...els].forEach((n, i) => n.animate([{ translate: `0 ${y}px`, opacity: 0 }, { translate: '0 0', opacity: getComputedStyle(n).opacity }], { duration: 620, delay: i * gap, easing: EASE, fill: 'backwards' })); };
+  const rest = () => hero.classList.toggle('still', hero.dataset.out === '1' || !!document.querySelector('dialog[open]'));
+  new IntersectionObserver(l => { hero.dataset.out = l[l.length - 1].isIntersecting ? '' : '1'; rest(); }).observe(hero);
+  new MutationObserver(rest).observe(document.body, { subtree: true, attributeFilter: ['open'] });
   function drawScene() {
     const t = onTrip(), s = sceneFor(t && !t.place && t.name) || sceneFor(here()) || plain;
     if (s[0] === sceneNow) return;
@@ -503,7 +576,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     $('sea').classList.toggle('off', !sea); el.classList.add('off');
     ['--sky', '--sky2'].forEach((v, i) => { const c = s[2].split(' '); if (sea) document.body.style.removeProperty(v); else document.body.style.setProperty(v, `light-dark(${c[i]},${c[i + 2]})`); });
     clearTimeout(sceneTimer);
-    if (!sea) sceneTimer = setTimeout(() => { el.innerHTML = s[3](); el.getBoundingClientRect(); el.classList.remove('off'); }, calm.matches ? 0 : 350);
+    if (!sea) sceneTimer = setTimeout(() => { el.innerHTML = s[3](); el.getBoundingClientRect(); el.classList.remove('off'); arrive(el.children, 46, 45); }, calm.matches ? 0 : 350);
   }
 
   /* ---------- drawing ---------- */
@@ -562,9 +635,13 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     el.innerHTML = rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${inr(v)}</span><p><i data-w="${Math.max(0, v / Math.max(1, rows[0][1]) * 100)}"></i></p></div>`).join('') || '<span class="f">Nothing spent here this month.</span>';
     grow(el, 'width');
   }
+  /* Bars and columns grow when they come into view. */
+  const fillUp = (el, prop) => el.querySelectorAll('[data-w]').forEach(i => { i.style[prop] = i.dataset.w + (prop === 'width' ? '%' : 'px'); });
+  const seen = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { seen.unobserve(x.target); fillUp(x.target, x.target.dataset.grow); } }));
   function grow(el, prop) {
-    el.getBoundingClientRect();
-    requestAnimationFrame(() => el.querySelectorAll('[data-w]').forEach(i => { i.style[prop] = i.dataset.w + (prop === 'width' ? '%' : 'px'); }));
+    const key = [...el.querySelectorAll('[data-w]')].map(i => i.dataset.w).join();
+    if (key === el.dataset.key) { el.querySelectorAll('[data-w]').forEach(i => { i.style.transition = 'none'; }); fillUp(el, prop); return; }
+    el.dataset.key = key; el.dataset.grow = prop; el.getBoundingClientRect(); seen.unobserve(el); seen.observe(el);
   }
 
   function drawMonths() {
@@ -893,16 +970,36 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 
   let run = 0;
   function count(to) {
-    const from = shown, start = performance.now(), me = ++run;
+    if (shown === to && $('total').querySelector('.roll')) return;
+    const from = shown, me = ++run, wait = Math.max(0, landing - performance.now());
     shown = to;
     if (calm.matches || from === to || document.hidden) { $('total').textContent = inr(to); return; }
-    const step = now => {
-      if (me !== run) return;
-      const p = Math.min(1, (now - start) / 700), k = 1 - (1 - p) * (1 - p) * (1 - p);
-      $('total').textContent = p < 1 ? inr(Math.round(from + (to - from) * k)) : inr(to);
-      if (p < 1) requestAnimationFrame(step);
+    /* Each digit rolls to its new value, then the plain text takes over. */
+    const a = inr(from), b = inr(to), el = $('total');
+    el.innerHTML = '<div class="roll">' + [...b].map((ch, i) => {
+      const old = a[a.length - b.length + i], x = /\d/.test(old) ? +old : 0;
+      if (!/\d/.test(ch)) return `<span>${ch}</span>`;
+      const n = [x]; while (n[n.length - 1] !== +ch) n.push((n[n.length - 1] + 1) % 10);
+      return `<span data-r="${n.length - 1}">${n.map(v => `<i>${v}</i>`).join('')}</span>`;
+    }).join('') + '</div>';
+    el.querySelectorAll('[data-r]').forEach((s, i) => [...s.children].forEach(n => n.animate([{ transform: 'none' }, { transform: `translateY(${-100 * s.dataset.r}%)` }], { duration: 420 + i * 30, delay: wait, easing: EASE, fill: 'both' })));
+    setTimeout(() => { if (me === run) el.textContent = b; }, 660 + wait);
+  }
+
+  /* When the flying coin lands: the total waits for it. */
+  let landing = 0;
+  /* A coin flies from the button to the total when an expense is saved. */
+  function coin() {
+    const a = $('add').getBoundingClientRect(), b = $('total').getBoundingClientRect();
+    if (calm.matches || document.hidden || b.bottom < 0) return;
+    landing = performance.now() + 560;
+    const el = document.createElement('div'); el.className = 'coin'; el.innerHTML = '<div><b>₹</b></div>'; document.body.append(el);
+    const x = a.left + 20, y = a.top, tx = b.left + Math.min(b.width, 200) / 2, ty = b.top + b.height / 2 - 22, o = { duration: 720, fill: 'forwards' };
+    el.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${tx}px)` }], { ...o, easing: 'ease-in' });
+    el.firstChild.animate([{ transform: `translateY(${y}px)`, easing: 'ease-out' }, { transform: `translateY(${Math.max(10, ty - 70)}px)`, offset: .7, easing: 'ease-in' }, { transform: `translateY(${ty}px)` }], o);
+    el.querySelector('b').animate([{ transform: 'perspective(300px) rotateY(0) scale(.6)' }, { transform: 'perspective(300px) rotateY(720deg) scale(1.1)', opacity: 1, offset: .9 }, { transform: 'perspective(300px) rotateY(800deg) scale(.3)', opacity: 0 }], o).onfinish = () => {
+      el.remove(); $('total').animate([{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 320, easing: EASE });
     };
-    requestAnimationFrame(step);
   }
 
   let timer;
@@ -1018,7 +1115,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
     month = e.date.slice(0, 7); fresh = e.id;
     if (scope && !inScope(e)) scope = '';
     $('q').value = '';
-    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); store(e, old); }
+    if (again) { store(e, old); openForm(null, e.trip ? { trip: e.trip, date: $('date').dataset.auto ? '' : e.date, location: e.location } : undefined); } else { $('form').close(); if (!old) coin(); store(e, old); }
   }
   $('f').onsubmit = ev => { ev.preventDefault(); submit(false); };
   $('more').onclick = () => submit(true);
@@ -1205,6 +1302,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
       view = v;
       ['overview', 'insights', 'trips', 'money'].forEach(k => { $(k).hidden = k !== v; $('tab-' + k).setAttribute('aria-pressed', k === v); });
       draw();
+      arrive([...$(v).querySelectorAll('section')].slice(0, 5), 22, 55);
     };
   });
   let lastW = 0;
@@ -1282,11 +1380,18 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('mousedown', ev => { if (ev.target === d) d.close(); }));
   $('add').onclick = () => openForm();
-  $('prev').onclick = () => { month = shift(month, -1); draw(); };
-  $('next').onclick = () => { month = shift(month, 1); draw(); };
+  /* The month slides the way you went, and its expenses follow. */
+  const turn = m => {
+    const way = m > month ? 1 : -1; month = m; draw();
+    if (calm.matches) return;
+    $('mon').animate([{ transform: `translateX(${way * 34}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: EASE });
+    if (view === 'overview') arrive([...$('list').children].slice(0, 12), 16, 22);
+  };
+  $('prev').onclick = () => turn(shift(month, -1));
+  $('next').onclick = () => turn(shift(month, 1));
   $('two').onclick = ev => { const b = ev.target.closest('[data-scope]'); if (b) { scope = scope === b.dataset.scope ? '' : b.dataset.scope; draw(); } };
   $('clear').onclick = () => { scope = ''; draw(); };
-  $('cols').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b) { month = b.dataset.m; $('tip').hidden = true; draw(); } };
+  $('cols').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b) { $('tip').hidden = true; turn(b.dataset.m); } };
   $('q').oninput = draw;
   $('list').onclick = ev => { if (ev.target.closest('[data-import]')) return openImport(); const b = ev.target.closest('[data-id]'), e = b && all.find(x => x.id === b.dataset.id); if (e && !waiting.has(e.id)) openForm(e); };
   document.addEventListener('keydown', ev => {
@@ -1301,6 +1406,7 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 
   $('w1').setAttribute('d', wave(172, 12)); $('w2').setAttribute('d', wave(187, 10));
   $('cables').innerHTML = [563, 763].map(c => [30, 50, 70, 90].map((g, i) => `<path d="M${c} ${36 + i * 9}L${c - g} 142M${c} ${36 + i * 9}L${c + g} 142"/>`).join('')).join('');
+  arrive($('sea').children, 46, 60);
 
   function use(d) { S = { trips: [], products: [], ...d.settings }; rules = d.rules; all = d.expenses.filter(e => !e.kind); cash = d.expenses.filter(e => e.kind && e.kind !== 'saved'); if (d.sheetUrl) $('sheet').href = d.sheetUrl; else $('sheet').hidden = true; loadedAt = Date.now(); draw(); }
   async function boot() {
