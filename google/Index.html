@@ -369,7 +369,7 @@ dialog .art *{animation-play-state:running!important}
   <div class="tabs nav" role="group" aria-label="View"><button id="tab-overview" aria-pressed="true"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="k-grow" d="M5 20v-7"/><path class="k-grow" style="--d:-.4s" d="M12 20V5"/><path class="k-grow" style="--d:-.9s" d="M19 20v-10"/></svg></span>Overview</button><button id="tab-insights" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-beat"><path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0v0h-7z"/></g></svg></span>Insights</button><button id="tab-trips" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="k-swing" style="--o:50% 50%;--a:-8deg;--b:10deg"><path d="M21 4L3 11l6 3 3 6 9-16zM9 14l5-4"/></g></svg></span>Trips</button><button id="tab-money" aria-pressed="false"><span class="nv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h10"/><circle class="k-beat" cx="16" cy="14" r="1.500"/></svg></span>Money</button></div>
   <div class="grid" id="overview">
     <div class="side">
-      <section id="remsec"><div class="top"><h2>Reminders</h2><button class="link" id="newrem">Add reminder</button></div><div id="rems"></div></section>
+      <section id="duesec" hidden><h2>Due now</h2><div id="dues"></div></section>
       <section><h2>Last six months</h2><div class="cols" id="cols"></div><div class="names" id="names"></div><div class="key" id="key"></div></section>
       <section><h2 id="cath">Where it went</h2><div class="cats" id="cats"></div></section>
     </div>
@@ -409,6 +409,7 @@ dialog .art *{animation-play-state:running!important}
       <div class="step" id="mstep" hidden><button class="round" id="yearprev" aria-label="Year before"><svg class="i"><use href="#left"/></svg></button><b id="yearname" aria-live="polite"></b><button class="round" id="yearnext" aria-label="Year after"><svg class="i"><use href="#right"/></svg></button></div>
       <div id="purse"></div></section>
     <div class="side">
+      <section id="remsec"><div class="top"><h2>Reminders</h2><button class="link" id="newrem">Add reminder</button></div><div id="rems"></div></section>
       <section><div class="top"><h2>Lent and borrowed</h2><button class="link" data-cash="loan">Add</button></div><p class="aside" id="owed"></p><div id="people"></div></section>
       <section><div class="top"><h2>Loan repayment</h2><button class="link" id="newprod">Add product</button></div><p class="aside" id="repaid"></p><div id="products"></div></section>
       <section><div class="top"><h2>Work expenses</h2><button class="link" data-cash="work">Add</button></div><p class="aside" id="claim"></p><div id="work"></div></section>
@@ -707,7 +708,7 @@ dialog .art *{animation-play-state:running!important}
   };
   const art = k => `<span class="art" aria-hidden="true"><svg viewBox="0 0 48 48">${ART[k]}</svg></span>`;
   /* Which picture goes with which heading. */
-  const HEADS = { Reminders: 'bell', remh: 'bell', 'Last six months': 'months', cath: 'pie', listh: 'receipt', 'Total expenses': 'total', 'What stands out': 'bulb', 'Budget and forecast': 'gauge', 'Everyday spending so far': 'line', 'Day by day': 'calendar', 'Average by weekday': 'week', 'Biggest everyday expenses': 'trophy', 'Since you started': 'glass', 'Category changes': 'swap', 'Cost of each location': 'pin', 'What you buy most': 'bag', 'Income and expenses': 'wallet', 'Lent and borrowed': 'lend', 'Loan repayment': 'emi', 'Work expenses': 'brief', Trips: 'plane', formh: 'coin', whereh: 'pin', cashh: 'wallet', triph: 'plane', prodh: 'emi', seth: 'cog', budh: 'gauge', imph: 'receipt', phoneh: 'phone' };
+  const HEADS = { Reminders: 'bell', 'Due now': 'bell', remh: 'bell', 'Last six months': 'months', cath: 'pie', listh: 'receipt', 'Total expenses': 'total', 'What stands out': 'bulb', 'Budget and forecast': 'gauge', 'Everyday spending so far': 'line', 'Day by day': 'calendar', 'Average by weekday': 'week', 'Biggest everyday expenses': 'trophy', 'Since you started': 'glass', 'Category changes': 'swap', 'Cost of each location': 'pin', 'What you buy most': 'bag', 'Income and expenses': 'wallet', 'Lent and borrowed': 'lend', 'Loan repayment': 'emi', 'Work expenses': 'brief', Trips: 'plane', formh: 'coin', whereh: 'pin', cashh: 'wallet', triph: 'plane', prodh: 'emi', seth: 'cog', budh: 'gauge', imph: 'receipt', phoneh: 'phone' };
   document.querySelectorAll('h2').forEach(h => {
     const k = HEADS[h.id] || HEADS[h.textContent]; if (!k) return;
     const d = document.createElement('div'); d.className = 'hd'; h.before(d); d.innerHTML = art(k); d.append(h);
@@ -1520,14 +1521,18 @@ dialog .art *{animation-play-state:running!important}
   const both = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
   const repeats = r => r.every === 'week' ? `Every week on ${both(r.days.map(d => WEEK[d]))}` : r.every === 'month' ? `Every month on ${both(r.days)}` : EVERY[r.every];
   let openRem = '', allRems = false;
+  function remRow(r) {
+    const n = until(r.due), soon = n <= 3, on = openRem === r.id;
+    const when = n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 8 ? `Due in ${n} days` : '';
+    const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined });
+    return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${soon || on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button>${on ? `<p class="f">${esc(r.auto ? 'This is the day you usually pay.' + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}${on && !r.auto ? '<button class="alt" data-redit style="margin-bottom:12px">Edit reminder</button>' : ''}</div>`;
+  }
+  /* All of them are in Money. The first page shows one only from its due date until it is handled. */
   function drawReminders() {
-    const list = reminders(), near = list.filter(r => until(r.due) <= 3), cut = allRems ? list : list.slice(0, Math.max(3, near.length));
-    $('rems').innerHTML = cut.map(r => {
-      const n = until(r.due), soon = n <= 3, on = openRem === r.id;
-      const when = n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 8 ? `Due in ${n} days` : '';
-      const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined });
-      return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${soon || on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button>${on ? `<p class="f">${esc(r.auto ? 'This is the day you usually pay.' + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}${on && !r.auto ? '<button class="alt" data-redit style="margin-bottom:12px">Edit reminder</button>' : ''}</div>`;
-    }).join('') + (list.length > cut.length || allRems && list.length > 3 ? `<button class="link" id="morerem">${allRems ? 'Show fewer' : `Show all ${list.length}`}</button>` : '') || '<p class="f">Nothing to pay. Add bills and one time payments here, and the app reminds you.</p>';
+    const list = reminders(), due = list.filter(r => until(r.due) <= 0);
+    $('duesec').hidden = !due.length; $('dues').innerHTML = due.map(remRow).join('');
+    const near = list.filter(r => until(r.due) <= 3), cut = allRems ? list : list.slice(0, Math.max(3, near.length));
+    $('rems').innerHTML = cut.map(remRow).join('') + (list.length > cut.length || allRems && list.length > 3 ? `<button class="link" id="morerem">${allRems ? 'Show fewer' : `Show all ${list.length}`}</button>` : '') || '<p class="f">Nothing to pay. Add bills and one time payments here, and the app reminds you.</p>';
   }
   /* Handled: a one time reminder goes away, a recurring one moves on. Days that passed meanwhile go with it. */
   function settle(r, quiet) {
@@ -1535,11 +1540,11 @@ dialog .art *{animation-play-state:running!important}
     const done = r.auto ? { skips: { ...skips, [r.id]: +r.auto.replace('-', '') } } : { reminders: r.every === 'once' ? was.filter(x => x.id !== r.id) : was.map(x => x.id === r.id ? { ...x, done: r.due > yesterday ? r.due : yesterday } : x) };
     openRem = ''; setup(done).then(ok => { if (ok && !quiet) toast(r.auto ? `${r.name} skipped for ${say(r.auto, { month: 'long' })}` : `${r.name} is done`, 'Undo', () => setup(r.auto ? { skips } : { reminders: was })); });
   }
-  $('rems').onclick = ev => {
+  $('rems').onclick = $('dues').onclick = ev => {
     const box = ev.target.closest('.rem'), r = box && reminders().find(x => x.id === box.dataset.r), at = q => ev.target.closest(q);
     if (at('#morerem')) { allRems = !allRems; drawReminders(); return; }
     if (!r) return;
-    if (at('[data-open]')) { openRem = openRem === r.id ? '' : r.id; drawReminders(); const again = $('rems').querySelector(`[data-r="${CSS.escape(r.id)}"] [data-open]`); if (again) again.focus({ preventScroll: true }); }
+    if (at('[data-open]')) { openRem = openRem === r.id ? '' : r.id; drawReminders(); const again = ev.currentTarget.querySelector(`[data-r="${CSS.escape(r.id)}"] [data-open]`); if (again) again.focus({ preventScroll: true }); }
     else if (at('[data-rdone]')) settle(r);
     else if (at('[data-redit]')) editReminder(S.reminders.find(x => x.id === r.id));
     else if (at('[data-radd]')) openForm(null, r.product ? { product: r.product, amount: r.amount }
@@ -1586,7 +1591,7 @@ dialog .art *{animation-play-state:running!important}
   function tellDue() {
     const l = reminders().filter(r => until(r.due) <= 0), day = today();
     try { if (!l.length || localStorage.getItem('expenses-told') === day) return; localStorage.setItem('expenses-told', day); } catch (err) { /* said each time */ }
-    if (l.length) toast(`${both(l.slice(0, 2).map(r => r.name))}${l.length > 2 ? ` and ${l.length - 2} more` : ''} ${l.length > 1 ? 'are' : 'is'} due`, 'See', () => { $('tab-overview').click(); $('remsec').scrollIntoView({ block: 'center' }); });
+    if (l.length) toast(`${both(l.slice(0, 2).map(r => r.name))}${l.length > 2 ? ` and ${l.length - 2} more` : ''} ${l.length > 1 ? 'are' : 'is'} due`, 'See', () => { $('tab-overview').click(); $('duesec').scrollIntoView({ block: 'center' }); });
   }
 
   /* ---------- backup: once a day, a little after opening ---------- */
