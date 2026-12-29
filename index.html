@@ -421,7 +421,7 @@ header{padding-top:env(safe-area-inset-top)}
     <div class="side">
       <section id="remsec"><div class="top"><h2>Reminders</h2><button class="link" id="newrem">Add reminder</button></div><div id="rems"></div></section>
       <section><div class="top"><h2>Lent and borrowed</h2><button class="link" data-cash="loan">Add</button></div><p class="aside" id="owed"></p><div id="people"></div></section>
-      <section><div class="top"><h2>Loan repayment</h2><button class="link" id="newprod">Add product</button></div><p class="aside" id="repaid"></p><div id="products"></div></section>
+      <section><div class="top"><h2>Loan repayment</h2><button class="link" id="newprod">Add EMI</button></div><p class="aside" id="repaid"></p><div id="products"></div></section>
       <section><div class="top"><h2>Work expenses</h2><button class="link" data-cash="work">Add</button></div><p class="aside" id="claim"></p><div id="work"></div></section>
     </div>
   </div>
@@ -494,14 +494,17 @@ header{padding-top:env(safe-area-inset-top)}
 
 <dialog id="proddlg" aria-labelledby="prodh">
   <form class="in" id="prodform" novalidate>
-    <div class="top"><h2 id="prodh">New product</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
-    <label class="f">What you bought<input id="pname" maxlength="60" placeholder="Phone" autocomplete="off" autocapitalize="sentences"></label>
-    <label class="f">Number of instalments<input id="pcount" inputmode="numeric" placeholder="Leave empty if you do not know" autocomplete="off"></label>
+    <div class="top"><h2 id="prodh">New EMI</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <label class="f">What the EMI is for<input id="pname" maxlength="60" placeholder="Phone or education loan" autocomplete="off" autocapitalize="sentences"></label>
+    <label class="f">Monthly amount<input id="peach" inputmode="decimal" placeholder="Leave empty to use your last payment" autocomplete="off"></label>
+    <label class="f">Instalments left to pay<input id="pcount" inputmode="numeric" placeholder="Leave empty if you do not know" autocomplete="off"></label>
+    <label class="f">Start date<input id="pstart" type="date"></label>
+    <p class="f">The start date is the day of the first payment. The app does not ask you to pay before it, and every month after that it uses the same day.</p>
     <label class="f">Already paid<input id="pbefore" inputmode="decimal" placeholder="₹0" autocomplete="off"></label>
     <p class="f">Leave Already paid empty if you will add every payment yourself. That amount counts in the product's total, but not in any month's spending.</p>
     <p class="err" id="perr" role="alert" hidden></p>
-    <button class="go">Save product</button>
-    <button type="button" class="del" id="pdel" hidden>Delete product</button>
+    <button class="go">Save EMI</button>
+    <button type="button" class="del" id="pdel" hidden>Delete EMI</button>
   </form>
 </dialog>
 
@@ -510,11 +513,13 @@ header{padding-top:env(safe-area-inset-top)}
     <div class="top"><h2 id="remh">New reminder</h2><button type="button" class="round" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
     <p class="f" id="rusual" hidden>The app takes the date and amount from your payments. Change them here if they are different. This does not change any expense.</p>
     <label class="f" id="rnamebox">What to pay<input id="rname" maxlength="60" placeholder="Credit card bill" autocomplete="off" autocapitalize="sentences"></label>
-    <label class="f">Amount<input id="ramount" inputmode="decimal" placeholder="Leave empty if it changes" autocomplete="off"></label>
-    <div class="pick" id="rkind" role="group" aria-label="How many times"><button type="button" data-k="once">One time</button><button type="button" data-k="more">Recurring</button></div>
+    <label class="f"><span id="ramountname">Amount</span><input id="ramount" inputmode="decimal" placeholder="Leave empty if it changes" autocomplete="off"></label>
+    <div class="pick" id="rkind" role="group" aria-label="How many times"><button type="button" data-k="once">One time</button><button type="button" data-k="more">Recurring</button><button type="button" data-k="emi">EMI</button></div>
+    <label class="f" id="rcountbox">Instalments left to pay<input id="rcount" inputmode="numeric" placeholder="Leave empty if you do not know" autocomplete="off"></label>
     <label class="f" id="reverybox">How often<select id="revery"><option value="week">Every week</option><option value="month">Every month</option><option value="quarter">Every 3 months</option><option value="half">Every 6 months</option><option value="year">Every year</option></select></label>
     <fieldset id="rdaybox"><legend id="rdayname"></legend><div class="chips dates" id="rdays"></div></fieldset>
     <label class="f" id="rfrombox"><span id="rfromname">Date</span><input id="rfrom" type="date"></label>
+    <p class="f" id="remi" hidden>The start date is the day of the first payment. For an EMI that is already running, choose its next payment date. An EMI is also listed under Loan repayment.</p>
     <p class="err" id="rerr" role="alert" hidden></p>
     <button class="go">Save reminder</button>
     <button type="button" class="del" id="rdel" hidden>Delete reminder</button>
@@ -725,7 +730,7 @@ header{padding-top:env(safe-area-inset-top)}
 
   /* A new version is picked up on opening, and on switching back to the app. */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const VERSION = '16e0c9aa6965';
+  const VERSION = 'cb9842ff8d7c';
   async function update() {
     if (!navigator.onLine) return;
     try {
@@ -1593,38 +1598,53 @@ header{padding-top:env(safe-area-inset-top)}
     return list.map(p => ({ ...p, l: newest(p.l), paid: Math.round((p.before + add(p.l)) * 100) / 100 }))
       .sort((a, b) => (b.l[0] || { date: '' }).date.localeCompare((a.l[0] || { date: '' }).date));
   }
-  /* How far a product is. What was paid before counts as instalments of the same size as the latest one. */
+  /* How far an EMI is. What was paid before counts as instalments of the usual size. Anything paid well before the first
+     instalment, such as interest on a loan that has not started, is not one. */
+  const counted = p => p.l.filter(e => e.amount > 0 && (!p.start || e.date >= move(p.start, -10)));
+  const doneOf = p => { const real = counted(p), each = p.each || (real.length ? real[0].amount : 0); return p.before && !each ? null : real.length + (p.before ? Math.max(1, Math.round(p.before / each)) : 0); };
   function instalments(p) {
-    const real = p.l.filter(e => e.amount > 0), each = real.length ? real[0].amount : 0;
-    if (!p.count || p.before && !each) return null;
-    const done = real.length + (p.before ? Math.max(1, Math.round(p.before / each)) : 0), left = Math.max(0, p.count - done);
-    return { done, left, each, end: left && real.length ? shift(real[0].date.slice(0, 7), left) : '' };
+    const real = counted(p), each = p.each || (real.length ? real[0].amount : 0), done = doneOf(p);
+    if (!p.count || done === null) return null;
+    const left = Math.max(0, p.count - done), from = p.start ? p.start.slice(0, 7) : '', last = real.length ? real[0].date.slice(0, 7) : '';
+    return { done, left, each, end: !left ? '' : last ? shift(last < from ? from : last, left) : from ? shift(from, left - 1) : '' };
   }
   function drawProducts() {
     const list = products();
-    $('repaid').textContent = list.length ? `${inr(add(list.map(p => ({ amount: p.paid }))))} paid till now. Payments count in the month you pay them.` : 'Add something you bought on EMI to see how much you have paid till now. Payments count in the month you pay them.';
+    $('repaid').textContent = list.length ? `${inr(add(list.map(p => ({ amount: p.paid }))))} paid till now. Payments count in the month you pay them.` : 'Add an EMI to see how much you have paid and what is left. Payments count in the month you pay them.';
     $('products').innerHTML = list.map(p => {
       const on = openProd === p.id, n = p.l.length, w = instalments(p);
       const far = !w ? '' : !w.left ? `All ${p.count} instalments are paid.` : `${w.left} of ${p.count} instalments left${w.each ? `, about ${inr(Math.round(w.left * w.each))} to pay` : ''}.${w.end ? ` The last one is around ${say(w.end, { month: 'long', year: 'numeric' })}.` : ''}`;
-      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : 'No payments added yet'}</small>${w ? `<small>${w.left ? w.left + ' left' : 'All paid'}</small>` : ''}</button>${w ? `<div class="meter" style="--c:var(--home)"><i style="width:${Math.min(100, w.done / p.count * 100)}%"></i></div>` : ''}${on ? `<div class="more">${far ? `<small>${far}</small>` : ''}${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${e.amount < 0 ? 'Money back' : ''}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit product</button></div>` : ''}</div>`;
+      return `<div class="trip"><button data-prod="${esc(p.id)}" aria-expanded="${on}"><b>${esc(p.name)}</b><strong>${inr(p.paid)}</strong><small>${n ? `${n} ${n === 1 ? 'payment' : 'payments'}, last on ${nice(p.l[0].date)}` : p.start && p.start >= today() ? `Starts on ${nice(p.start)}` : 'No payments added yet'}</small>${w ? `<small>${w.left ? w.left + ' left' : 'All paid'}</small>` : ''}</button>${w ? `<div class="meter" style="--c:var(--home)"><i style="width:${Math.min(100, w.done / p.count * 100)}%"></i></div>` : ''}${!p.count && !on ? '<button class="link" data-pedit>Add instalments left</button>' : ''}${on ? `<div class="more">${far ? `<small>${far}</small>` : ''}${p.before ? `<small>Includes ${inr(p.before)} you paid earlier, which no month counts.</small>` : ''}${n ? `<div>${p.l.map(e => `<button class="row ${waiting.has(e.id) ? 'wait' : ''}" data-id="${esc(e.id)}"><b>${nice(e.date)}</b><strong>${inr(e.amount)}</strong><small>${e.amount < 0 ? 'Money back' : ''}</small></button>`).join('')}</div>` : ''}<button class="go" data-pay>Add payment</button><button class="alt" data-pedit>Edit EMI</button></div>` : ''}</div>`;
     }).join('');
     fresh = '';
   }
   function editProduct(p) {
     prodEdit = p || null;
-    $('prodh').textContent = p ? 'Edit product' : 'New product';
-    $('pname').value = p ? p.name : ''; $('pbefore').value = p && p.before || ''; $('pcount').value = p && p.count || '';
+    $('prodh').textContent = p ? 'Edit EMI' : 'New EMI';
+    $('pname').value = p ? p.name : ''; $('pbefore').value = p && p.before || ''; $('peach').value = p && p.each || ''; $('pstart').value = p && p.start || '';
+    const w = p && p.count && doneOf(p) !== null; $('pcount').value = w ? Math.max(0, p.count - doneOf(p)) : p && p.count || '';
     $('perr').hidden = true; $('pdel').hidden = !p || !!p.l.length;
     $('proddlg').showModal();
   }
   $('newprod').onclick = () => editProduct();
+  const money = id => Math.round(Number($(id).value.replace(/[₹,\s]/g, '')) * 100) / 100;
+  /* Checks an EMI. You enter how many are left, and it keeps the total. */
+  function makeProduct(f, was) {
+    const taken = products().find(p => (!was || p.id !== was.id) && same(p.name, f.name)), left = Number(f.left);
+    const bad = !f.name ? 'Enter what the EMI is for.' : taken && (was || !taken.loose) ? 'You already have an EMI with this name.' : !(f.each >= 0) ? 'Enter the monthly amount, or leave it empty.' : !(left >= 0 && left <= 600 && left % 1 === 0) ? 'Enter the number of instalments left, such as 12, or leave it empty.' : !(f.before >= 0) ? 'Enter the amount already paid, or leave it empty.' : '';
+    if (bad) return { bad };
+    const p = { id: was && !was.loose ? was.id : newId().replace('e-', 'p-'), name: f.name, before: f.before, count: 0, each: f.each, start: f.start };
+    if (f.left === '') return { p };
+    const done = doneOf({ ...p, l: (was || taken || { l: [] }).l });
+    if (done === null) return { bad: 'Enter the monthly amount too, so that the app can count what you already paid.' };
+    if (left + done > 600) return { bad: 'Enter the number of instalments left, such as 12, or leave it empty.' };
+    return { p: { ...p, count: left + done } };
+  }
   $('prodform').onsubmit = ev => {
     ev.preventDefault();
-    const name = cap($('pname').value.trim()), before = Math.round(Number($('pbefore').value.replace(/[₹,\s]/g, '')) * 100) / 100, count = Number($('pcount').value.trim()), was = prodEdit;
-    const bad = !name ? 'Enter what you bought.' : products().some(p => (!was || p.id !== was.id) && same(p.name, name)) ? 'You already have a product with this name.' : !(count >= 0 && count <= 600 && count % 1 === 0) ? 'Enter the number of instalments, such as 12, or leave it empty.' : !(before >= 0) ? 'Enter the amount already paid, or leave it empty.' : '';
-    $('perr').textContent = bad; $('perr').hidden = !bad;
+    const was = prodEdit, { bad, p } = makeProduct({ name: cap($('pname').value.trim()), before: money('pbefore'), each: money('peach'), start: $('pstart').value, left: $('pcount').value.trim() }, was);
+    $('perr').textContent = bad || ''; $('perr').hidden = !bad;
     if (bad) return;
-    const p = { id: was && !was.loose ? was.id : 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, before, count };
     openProd = p.id; $('proddlg').close();
     saveProduct(p, was);
   };
@@ -1634,8 +1654,11 @@ header{padding-top:env(safe-area-inset-top)}
     if (was && was.name !== p.name) all = all.map(e => e.category === REPAY && same(e.note, was.name) ? { ...e, note: p.name } : e);
     /* One known only from its payments is added under its old name first, so that the sheet can rename it. */
     const first = was && was.loose && was.name !== p.name ? [...now, { ...p, name: was.name }] : null, next = now.some(x => x.id === p.id) ? now.map(x => x.id === p.id ? p : x) : [...now, p];
-    const again = () => saveProduct(p, was);
-    if ((first && !await setup({ products: first }, again)) || !await setup({ products: next }, again)) { all = old; draw(); }
+    const again = () => saveProduct(p, was), skips = { ...S.skips }, key = 'emi:' + (was || p).name.toLowerCase();
+    /* A new amount or date here replaces one set on its reminder. */
+    if (was && (was.each || 0) !== p.each) delete skips['amt:' + key];
+    if (was && (was.start || '') !== p.start) delete skips['day:' + key];
+    if ((first && !await setup({ products: first }, again)) || !await setup({ products: next, skips }, again)) { all = old; draw(); }
   }
   $('pdel').onclick = () => { $('proddlg').close(); setup({ products: S.products.filter(x => x.id !== prodEdit.id) }); };
   $('products').onclick = ev => {
@@ -1667,11 +1690,12 @@ header{padding-top:env(safe-area-inset-top)}
   /* Something paid every month is due in the month after its last payment, on the day you usually pay. It stops after two months without one. */
   /* Your own day and amount for rent or an EMI are kept next to the skipped months, as day:, amt: and off: entries. */
   const mineOf = (what, key) => S.skips[what + ':' + key] || 0;
-  function monthly(key, list, more) {
-    const last = list[0], skip = String(S.skips[key] || '').replace(/^(\d{4})(\d\d)$/, '$1-$2');
+  function monthly(key, list, more, p) {
+    /* One with a start date is first due on that date, whatever was paid long before it. */
+    const start = p && p.start || '', last = list[0] || (start ? { date: shift(start.slice(0, 7), -1) + '-01', amount: 0 } : null), skip = String(S.skips[key] || '').replace(/^(\d{4})(\d\d)$/, '$1-$2');
     if (!last || last.date.slice(0, 7) < shift(today().slice(0, 7), -2)) return [];
-    const paidIn = last.date.slice(0, 7), m = shift(skip > paidIn ? skip : paidIn, 1);
-    return [{ id: key, auto: m, due: dayIn(m, mineOf('day', key) || middle(list.slice(0, 6).map(e => +e.date.slice(8)))), amount: mineOf('amt', key) || last.amount, off: !!mineOf('off', key), ...more }];
+    const paidIn = list[0] && last.date < start ? start.slice(0, 7) : last.date.slice(0, 7), m = shift(skip > paidIn ? skip : paidIn, 1);
+    return [{ id: key, auto: m, due: dayIn(m, mineOf('day', key) || +start.slice(8) || middle(list.slice(0, 6).map(e => +e.date.slice(8)))), amount: mineOf('amt', key) || p && p.each || last.amount, off: !!mineOf('off', key), ...more }];
   }
   function usual() {
     /* Rent is the largest rent entry of each month. Small ones, such as paperwork, do not count as paying it. */
@@ -1681,7 +1705,7 @@ header{padding-top:env(safe-area-inset-top)}
     const rent = monthly('rent', big.filter(e => e.amount >= typical / 2), { name: 'Rent', icon: 'Rent' });
     return [...rent, ...products().flatMap(p => {
       const w = instalments(p);
-      return w && !w.left ? [] : monthly('emi:' + p.name.toLowerCase(), p.l.filter(e => e.amount > 0), { name: /\bemi$/i.test(p.name) ? p.name : p.name + ' EMI', product: p.name, icon: REPAY, extra: w ? `Instalment ${w.done + 1} of ${p.count}` : '' });
+      return w && !w.left ? [] : monthly('emi:' + p.name.toLowerCase(), counted(p), { name: /\bemi$/i.test(p.name) ? p.name : p.name + ' EMI', product: p.name, icon: REPAY, starts: !counted(p).length && p.start, extra: w ? `Instalment ${w.done + 1} of ${p.count}` : '' }, p);
     })];
   }
   /* The category you used for these words before, or the one the word list gives. */
@@ -1696,8 +1720,8 @@ header{padding-top:env(safe-area-inset-top)}
   function remRow(r) {
     const n = until(r.due), soon = n <= 3, on = openRem === r.id;
     const when = n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 8 ? `Due in ${n} days` : '';
-    const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined });
-    return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button><button class="link edit" data-redit aria-label="Edit ${esc(r.name)}">Edit</button>${on ? `<p class="f">${esc(r.auto ? (mineOf('day', r.id) ? `Every month on ${mineOf('day', r.id)}.` : 'This is the day you usually pay.') + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}</div>`;
+    const day = say(r.due, { weekday: 'short', day: 'numeric', month: 'short', year: n > 90 ? 'numeric' : undefined });
+    return `<div class="rem ${n <= 0 ? 'now' : ''}" data-r="${esc(r.id)}"><button class="row" data-open aria-expanded="${on}">${cic(r.icon)}<b>${esc(r.name)}</b><strong>${r.amount ? inr(r.amount) : ''}</strong><small>${esc([when, day].filter(Boolean).join(', '))}</small></button><button class="link edit" data-redit aria-label="Edit ${esc(r.name)}">Edit</button>${on ? `<p class="f">${esc(r.auto ? (mineOf('day', r.id) ? `Every month on ${mineOf('day', r.id)}.` : r.starts ? `The first payment is on ${nice(r.starts)}.` : 'This is the day you usually pay.') + (r.extra ? ` ${r.extra}.` : '') : repeats(r) + '.')}</p>` : ''}${soon || on ? `<div class="pair"><button class="alt" data-radd>Add expense</button><button class="alt" data-rdone>${r.auto ? 'Skip this month' : 'Done'}</button></div>` : ''}</div>`;
   }
   /* All of them are in Money. The first page shows one only from its due date until it is handled. */
   function drawReminders() {
@@ -1731,23 +1755,26 @@ header{padding-top:env(safe-area-inset-top)}
     return setup({ skips });
   }
   let remEdit = null;
-  const remKind = () => $('rkind').querySelector('[aria-pressed=true]').dataset.k === 'once' ? 'once' : $('revery').value;
-  const setKind = k => $('rkind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k === 'once' ? 'once' : 'more')));
+  const remKind = () => $('rkind').querySelector('[aria-pressed=true]').dataset.k === 'more' ? $('revery').value : $('rkind').querySelector('[aria-pressed=true]').dataset.k;
+  const setKind = k => $('rkind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k === 'once' || k === 'emi' ? k : 'more')));
   function drawKind(days) {
     const auto = remEdit && remEdit.auto, k = auto ? 'month' : remKind();
     $('rnamebox').hidden = $('rkind').hidden = !!auto; $('rusual').hidden = !auto;
-    $('reverybox').hidden = auto || k === 'once'; $('rdaybox').hidden = k !== 'week' && k !== 'month'; $('rfrombox').hidden = !$('rdaybox').hidden;
-    $('rfromname').textContent = k === 'once' ? 'Date' : 'Next date';
+    $('reverybox').hidden = auto || k === 'once' || k === 'emi'; $('rdaybox').hidden = k !== 'week' && k !== 'month'; $('rfrombox').hidden = !!auto; $('rcountbox').hidden = $('remi').hidden = k !== 'emi';
+    $('ramountname').textContent = k === 'emi' ? 'Monthly amount' : 'Amount';
+    $('rfromname').textContent = k === 'once' ? 'Date' : k === 'emi' ? 'Start date' : $('rdaybox').hidden ? 'Next date' : 'Starts on (leave empty for now)';
     $('rdayname').textContent = auto ? 'Date every month' : k === 'week' ? 'Which days' : 'Which dates';
     $('rdays').innerHTML = (k === 'week' ? [1, 2, 3, 4, 5, 6, 0] : k === 'month' ? Array.from({ length: 31 }, (_, i) => i + 1) : []).map(d => `<label><input type="${auto ? 'radio' : 'checkbox'}" name="rday" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${k === 'week' ? WEEK[d] : d}</span></label>`).join('');
   }
+  /* Weekly and monthly ones show their start only while it is ahead. */
+  const firstShown = r => r.every === 'week' || r.every === 'month' ? (r.from > today() ? r.from : '') : nextDue(r) || r.from;
   function editReminder(r) {
     remEdit = r || null;
     const auto = r && r.auto;
     $('remh').textContent = auto ? r.name : r ? 'Edit reminder' : 'New reminder';
     $('rname').value = r ? r.name : ''; $('ramount').value = r && r.amount || '';
     setKind(auto ? 'month' : r ? r.every : 'once'); $('revery').value = r && !auto && r.every !== 'once' ? r.every : 'month';
-    $('rfrom').value = r && !auto ? nextDue(r) || r.from : ''; drawKind(auto ? [mineOf('day', r.id) || +r.due.slice(8)] : r ? r.days : []);
+    $('rcount').value = ''; $('rfrom').value = r && !auto ? firstShown(r) : ''; drawKind(auto ? [mineOf('day', r.id) || +r.due.slice(8)] : r ? r.days : []);
     $('rdel').textContent = auto ? 'Turn off this reminder' : 'Delete reminder';
     $('rerr').hidden = true; $('rdel').hidden = !r;
     $('remdlg').showModal(); if (!r) $('rname').focus();
@@ -1767,13 +1794,21 @@ header{padding-top:env(safe-area-inset-top)}
       setMine(was.id, { ...(day !== (mineOf('day', was.id) || +was.due.slice(8)) && { day }), ...(amount !== was.amount && { amt: amount }) });
       return;
     }
+    if (every === 'emi') {
+      const { bad, p } = $('rfrom').value ? makeProduct({ name, before: 0, each: amount, start: $('rfrom').value, left: $('rcount').value.trim() }) : { bad: name ? 'Choose the start date.' : 'Enter what the EMI is for.' };
+      $('rerr').textContent = bad || ''; $('rerr').hidden = !bad;
+      if (bad) return;
+      openRem = ''; openProd = p.id; $('remdlg').close();
+      setup({ products: [...S.products, p], ...(was && { reminders: S.reminders.filter(x => x.id !== was.id) }) });
+      return;
+    }
     const picks = every === 'week' || every === 'month', days = [...$('rdays').querySelectorAll(':checked')].map(i => +i.value).sort((a, b) => a - b);
     const bad = !name ? 'Enter what you need to pay.' : !(amount >= 0) ? 'Enter the amount, or leave it empty.' : picks && !days.length ? every === 'week' ? 'Choose at least one day.' : 'Choose at least one date.' : !picks && !$('rfrom').value ? 'Choose a date.' : '';
     $('rerr').textContent = bad; $('rerr').hidden = !bad;
     if (bad) return;
     /* A changed name or amount keeps its place. New days start from today. */
-    const kept = was && was.every === every && (picks ? was.days.join() === days.join() : (nextDue(was) || was.from) === $('rfrom').value);
-    const r = { id: was ? was.id : 'r-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, amount, every, from: kept ? was.from : picks ? today() : $('rfrom').value, days, done: kept ? was.done : '' };
+    const kept = was && was.every === every && (!picks || was.days.join() === days.join()) && firstShown(was) === $('rfrom').value;
+    const r = { id: was ? was.id : 'r-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, amount, every, from: kept ? was.from : $('rfrom').value || today(), days, done: kept ? was.done : '' };
     openRem = ''; $('remdlg').close();
     setup({ reminders: was ? S.reminders.map(x => x.id === was.id ? r : x) : [...S.reminders, r] });
   };
