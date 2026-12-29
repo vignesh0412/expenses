@@ -206,17 +206,20 @@ function moveTrips_(was, now) {
   }));
 }
 
-/** Things bought on EMI. before: what was paid before the first payment entered here, which no month counts. */
+/** Things bought on EMI. before: what was paid before the first payment entered here, which no month counts.
+    each: the monthly amount. start: the day of the first payment. */
 function products_(list) {
   var seen = {};
   return list.map(function (p) {
-    var name = cap_(String(p.name || '').trim().slice(0, 60)), low = name.toLowerCase(), before = Math.round(Number(p.before || 0) * 100) / 100, count = Number(p.count || 0);
+    var name = cap_(String(p.name || '').trim().slice(0, 60)), low = name.toLowerCase(), before = Math.round(Number(p.before || 0) * 100) / 100, count = Number(p.count || 0), each = Math.round(Number(p.each || 0) * 100) / 100, start = String(p.start || '');
     if (!name) throw new Error('Enter what you bought.');
     if (seen[low]) throw new Error('You already have ' + name + '.');
     if (!(before >= 0) || before > 1e9) throw new Error('Check the amount already paid for ' + name + '.');
     if (count % 1 || count < 0 || count > 600) throw new Error('Check the number of instalments of ' + name + '.');
+    if (!(each >= 0) || each > 1e9) throw new Error('Check the monthly amount of ' + name + '.');
+    if (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) throw new Error('Check the first payment date of ' + name + '.');
     seen[low] = true;
-    return { id: String(p.id).slice(0, 40), name: name, before: before, count: count };
+    return { id: String(p.id).slice(0, 40), name: name, before: before, count: count, each: each, start: start };
   });
 }
 
